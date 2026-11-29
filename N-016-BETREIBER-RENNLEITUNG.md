@@ -13,6 +13,11 @@ und `close`. Änderungen belegen die Rennleitungssperre. Dieser Befehl
 steuert die lokale Carrera-Lobby. Die Startfreigabe und der Internetverbund
 verwenden weiterhin ihre eigenen Befehle.
 
+Ab 0.2.130 liest `operation: "vehicle-catalog"` mit `timing.read` den von
+einem verbundenen Carrera-Benutzer gemeldeten Fahrzeugbestand anhand
+`playerId`. Der Host gibt pro physischem Auto eine betreiberspezifische
+`vehicleInstanceId` aus und legt keinen dauerhaften Fahrzeugbestand an.
+
 ## Zuständigkeiten und Datenweg
 
 Der bestehende Server auf silentserver.eu verwaltet Betreiber, stellt

@@ -394,6 +394,10 @@ export class ChostClient {
    }
   }
  }
+ vehicleCatalog(playerId, continuation){
+  const args=continuation===undefined?{playerId}:{playerId,offset:String(continuation.offset),revision:continuation.revision};
+  return this.request('vehicle-catalog',args);
+ }
  lobbyStatus(){return this.request('lobby',{action:'status'});}
  openLobby(){return this.request('lobby',{action:'open'});}
  closeLobby(){return this.request('lobby',{action:'close'});}

@@ -27,10 +27,12 @@ The backend uses mutual TLS to request a grant, which is bound to the browser, E
 From **0.2.129**, callers with `race.control` can read and control the local
 Carrera lobby on the room leader with `lobbyStatus()`, `openLobby()`, and
 `closeLobby()`. Closing disconnects drivers and ends an active online room.
-Manual race release uses `ready()`. On the ESP32, **Zeitnahme → Fahrzeugimport
-verwalten** lets an organizer register a Carrera player UUID and import that
-player’s vehicle catalog on their next lobby join. Vehicles of the same model
-are kept separate by their Bluetooth addresses. [Lobby and vehicle import](README.md#lokale-carrera-lobby-und-fahrzeugimport-ab-02129)
+Manual race release uses `ready()`. [Lobby API](README.md#lokale-carrera-lobby-ab-02129)
+
+From **0.2.130**, `vehicleCatalog(playerId)` lets a certified timing system
+read the reported cars of a connected Carrera account. The C-Host keeps no
+persistent vehicle catalog. `vehicleInstanceId` distinguishes individual
+cars, including cars of the same model. [Vehicle catalog API](README.md#fahrzeugabfrage-nach-carrera-benutzer-id-ab-02130)
 
 ## Example
 

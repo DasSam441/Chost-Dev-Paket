@@ -26,12 +26,15 @@ El servidor de cronometraje usa TLS mutuo para solicitar una autorización vincu
 
 Desde **0.2.129**, una sesión con `race.control` puede consultar, abrir y cerrar
 la sala local de Carrera del host principal con `lobbyStatus()`, `openLobby()`
-y `closeLobby()`. Al cerrarla se desconectan los pilotos y se termina la
-conexión con la sala en línea. La salida manual se autoriza con `ready()`.
-En **Zeitnahme → Fahrzeugimport verwalten** se puede registrar el UUID de
-un piloto Carrera. Su catálogo se importa la próxima vez que entra en la sala
-y los coches del mismo modelo se distinguen por su dirección Bluetooth.
-[Sala local e importación](README.md#lokale-carrera-lobby-und-fahrzeugimport-ab-02129)
+y `closeLobby()`. El cierre desconecta a los pilotos y termina la conexión
+con la sala en línea. La salida manual se autoriza con `ready()`.
+[API de la sala](README.md#lokale-carrera-lobby-ab-02129)
+
+Desde **0.2.130**, `vehicleCatalog(playerId)` permite al cronometraje certificado
+consultar los coches comunicados por una cuenta Carrera conectada. El C-Host
+no guarda el catálogo de forma permanente. `vehicleInstanceId` distingue
+coches aunque sean del mismo modelo.
+[API de vehículos](README.md#fahrzeugabfrage-nach-carrera-benutzer-id-ab-02130)
 
 ## Ejemplo de lectura
 

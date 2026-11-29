@@ -1,5 +1,22 @@
 # Prüfstand der Betreiberanbindung
 
+## Fahrzeugabfrage und lokale Lobby mit Firmware 0.2.130
+
+Am physischen ESP32-C5 im Modus Externe Zeitnahme mit einer echten
+zertifizierten Lesefreigabe geprüft. Ein Testclient meldete neun Autos mit
+derselben Carrera-Modellkennung. Die verschlüsselte Abfrage lieferte neun
+eindeutige Fahrzeugkennungen über zwei Seiten. Eine veraltete Seitenrevision
+wurde abgewiesen. Nach dem Abmelden war die Liste nicht mehr abrufbar. Die
+ehemalige Verwaltungsseite war entfernt. Bei diesem Gerätetest waren
+Manufacturer Tags ausgeschaltet. Die Betreiberprüfungen decken die
+getrennte Fahrzeugkennung und die Herstellersicht zusätzlich ab.
+
+Die zertifizierte Rennleitung schloss und öffnete die lokale Lobby. Die
+Lesefreigabe konnte sie nicht schließen. Die manuelle Startfreigabe wurde
+bei geschlossener Lobby verweigert und nach dem Öffnen bestätigt. Der
+Ausgangszustand wurde wiederhergestellt, ohne ein Rennen zu starten.
+Beide signierten Installer-Kataloge führen 0.2.130, Folge 330.
+
 ## Fahrzeugimport und lokale Lobby mit Firmware 0.2.129
 
 Am physischen ESP32-C5 im Modus Externe Zeitnahme geprüft. Zwei Testfahrzeuge

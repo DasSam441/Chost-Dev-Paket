@@ -653,7 +653,7 @@ Hintergrundübertragung an. `director_busy` zeigt, dass ein anderer
 Controller die Rennleitungssperre hält. Das Rennformat wird unabhängig davon
 weiterhin über `configure({race: ...}, revision)` eingestellt.
 
-## Lokale Carrera-Lobby und Fahrzeugimport ab 0.2.129
+## Lokale Carrera-Lobby ab 0.2.129
 
 Am eröffnenden C-Host im Modus **Externe Zeitnahme** meldet die
 Informationsabfrage das Merkmal `lobby-control-v1`. Eine zertifizierte
@@ -672,19 +672,38 @@ Internetverbund wie der lokale C-Host-Knopf. Ein aktiver Lauf wird dabei
 abgeschlossen. Für die Startfreigabe im manuellen Rennmodus bleibt
 `ready(true, revision, sessionId)` zuständig.
 
-In der lokalen C-Host-Oberfläche führt **Zeitnahme → Fahrzeugimport
-verwalten** zur Liste hinterlegter Carrera-Benutzer-IDs. Der Host speichert
-bis zu 32 IDs und übernimmt den Bestand, wenn das zugehörige Handy beim
-Lobbybeitritt seine Fahrzeugliste meldet. Bei einem Internetverbund erfolgt
-der Import auf dem eröffnenden Host. Der letzte gültige Bestand bleibt
-nach dem Verlassen und einem Neustart am Gerät verfügbar. Die Liste kann
-aktualisiert oder zusammen mit der hinterlegten ID entfernt werden.
+## Fahrzeugabfrage nach Carrera-Benutzer-ID ab 0.2.130
 
-Die Benutzer-UUID ordnet den Besitzer zu, die Bluetooth-Adresse das
-einzelne Fahrzeug. Zwei Einträge mit derselben Modellkennung bleiben bei
-verschiedenen Adressen getrennt. Dieser lokale Import verwendet die vom
-Handy gemeldeten Adressen. Für die zertifizierte Clientdatenschnittstelle
-gilt weiterhin die gewählte Einstellung für Manufacturer Tags.
+Eine zertifizierte Sitzung mit `timing.read` kann im Modus **Externe
+Zeitnahme** den gemeldeten Fahrzeugbestand eines verbundenen Carrera-
+Benutzers abfragen. Der eröffnende C-Host liefert die Daten aus der Handy-
+Verbindung. Das Handy meldet die Liste beim Beitritt. Eine Abfrage per UUID
+ohne verbundenes Handy liefert `player_not_connected`. Wenn die App ihre
+Liste noch nicht gemeldet hat, meldet der Host `vehicle_catalog_pending`.
+
+Der C-Host legt für die Fahrzeugabfrage keine Benutzerliste und keinen
+Fahrzeugbestand im Dateisystem ab. Beim Upgrade werden die vom lokalen
+Import in 0.2.129 erzeugten Dateien entfernt. Die externe Zeitnahme
+verwaltet ihre Zuordnungen und entscheidet über ihre eigene Speicherung.
+
+In `GET /timing/v2/info` steht `vehicle-catalog-v1`. Aufruf im
+Browsermodul: `await host.vehicleCatalog(playerId)`. Auf dem verschlüsselten
+Kanal lautet der Aufruf `operation: "vehicle-catalog"` mit `{"playerId":"…"}`.
+Der Host akzeptiert die UUID mit oder ohne Bindestriche. Die erste Seite
+enthält bis zu acht Fahrzeuge in `vehicles`, dazu `playerId`, `revision`,
+`offset`, `total`, `nextOffset` und `more`. Weitere Seiten werden mit
+`await host.vehicleCatalog(playerId, {offset: page.nextOffset, revision: page.revision})`
+angefordert. Bei einer zwischenzeitlichen Änderung antwortet der Host mit
+`vehicle_catalog_changed`. Die Abfrage beginnt dann wieder bei der ersten Seite.
+
+Ein Fahrzeug enthält `vehicleInstanceId`, `vehicleId`, `address`,
+`modelName`, `nickname` und `calibrationVersion`. `vehicleId` bezeichnet
+die Carrera-Modellkennung. `vehicleInstanceId` unterscheidet einzelne Autos
+auch bei baugleichen Modellen und aktiven Manufacturer Tags. Diese Kennung
+bleibt für denselben Betreiber, dieselbe Benutzer-ID, dasselbe Auto und
+denselben C-Host stabil. Bei aktivierten Manufacturer Tags enthält `address`
+weiterhin den herstellerbezogenen Tag. Einträge mit fremder Besitzer-ID
+oder fehlender Bluetooth-Adresse werden übersprungen.
 
 ## Gemeinsam fahren
 

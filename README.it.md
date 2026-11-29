@@ -28,10 +28,13 @@ Dalla versione **0.2.129**, una sessione con `race.control` può controllare
 la lobby Carrera locale sull’host che ha creato la stanza con `lobbyStatus()`,
 `openLobby()` e `closeLobby()`. La chiusura scollega i piloti e termina il
 collegamento con la stanza online. La partenza manuale usa `ready()`.
-In **Zeitnahme → Fahrzeugimport verwalten** si registra l’UUID del pilota
-Carrera. L’ESP32 importa il catalogo al successivo ingresso del pilota e
-distingue le auto dello stesso modello tramite l’indirizzo Bluetooth.
-[Lobby locale e importazione](README.md#lokale-carrera-lobby-und-fahrzeugimport-ab-02129)
+[API della lobby](README.md#lokale-carrera-lobby-ab-02129)
+
+Dalla versione **0.2.130**, `vehicleCatalog(playerId)` permette al cronometraggio
+certificato di leggere le auto segnalate da un account Carrera connesso.
+Il C-Host non salva il catalogo in modo permanente. `vehicleInstanceId`
+distingue le singole auto anche quando sono dello stesso modello.
+[API dei veicoli](README.md#fahrzeugabfrage-nach-carrera-benutzer-id-ab-02130)
 
 ## Esempio di lettura
 
