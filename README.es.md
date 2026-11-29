@@ -24,6 +24,15 @@ El servidor de cronometraje usa TLS mutuo para solicitar una autorización vincu
 - Desde 0.2.93, `info.ipAddress` indica la dirección IPv4 de la red wifi. Las sesiones certificadas con permiso de control pueden cambiar el modo del ESP con `setOperatingMode(mode)`. El formato de carrera se configura con `configure({race: ...}, revision)`. [Modo del ESP](README.md#esp-betriebsmodus).
 - La red inalámbrica, la contraseña del equipo, el audio, Discord, el modo de funcionamiento y el firmware se configuran localmente.
 
+Desde **0.2.129**, una sesión con `race.control` puede consultar, abrir y cerrar
+la sala local de Carrera del host principal con `lobbyStatus()`, `openLobby()`
+y `closeLobby()`. Al cerrarla se desconectan los pilotos y se termina la
+conexión con la sala en línea. La salida manual se autoriza con `ready()`.
+En **Zeitnahme → Fahrzeugimport verwalten** se puede registrar el UUID de
+un piloto Carrera. Su catálogo se importa la próxima vez que entra en la sala
+y los coches del mismo modelo se distinguen por su dirección Bluetooth.
+[Sala local e importación](README.md#lokale-carrera-lobby-und-fahrzeugimport-ab-02129)
+
 ## Ejemplo de lectura
 
     const liveView = new AbortController();

@@ -653,6 +653,39 @@ Hintergrundübertragung an. `director_busy` zeigt, dass ein anderer
 Controller die Rennleitungssperre hält. Das Rennformat wird unabhängig davon
 weiterhin über `configure({race: ...}, revision)` eingestellt.
 
+## Lokale Carrera-Lobby und Fahrzeugimport ab 0.2.129
+
+Am eröffnenden C-Host im Modus **Externe Zeitnahme** meldet die
+Informationsabfrage das Merkmal `lobby-control-v1`. Eine zertifizierte
+Sitzung mit `race.control` kann die lokale Carrera-Lobby abfragen, öffnen
+und schließen.
+
+| Browsermodul | Verschlüsseltes `operation: "lobby"` |
+| --- | --- |
+| `lobbyStatus()` | `{"action":"status"}` |
+| `openLobby()` | `{"action":"open"}` |
+| `closeLobby()` | `{"action":"close"}` |
+
+Die Antwort enthält `open` und `hostReady`. Öffnen und Schließen belegen
+die Rennleitungssperre. Schließen trennt die Fahrer und einen aktiven
+Internetverbund wie der lokale C-Host-Knopf. Ein aktiver Lauf wird dabei
+abgeschlossen. Für die Startfreigabe im manuellen Rennmodus bleibt
+`ready(true, revision, sessionId)` zuständig.
+
+In der lokalen C-Host-Oberfläche führt **Zeitnahme → Fahrzeugimport
+verwalten** zur Liste hinterlegter Carrera-Benutzer-IDs. Der Host speichert
+bis zu 32 IDs und übernimmt den Bestand, wenn das zugehörige Handy beim
+Lobbybeitritt seine Fahrzeugliste meldet. Bei einem Internetverbund erfolgt
+der Import auf dem eröffnenden Host. Der letzte gültige Bestand bleibt
+nach dem Verlassen und einem Neustart am Gerät verfügbar. Die Liste kann
+aktualisiert oder zusammen mit der hinterlegten ID entfernt werden.
+
+Die Benutzer-UUID ordnet den Besitzer zu, die Bluetooth-Adresse das
+einzelne Fahrzeug. Zwei Einträge mit derselben Modellkennung bleiben bei
+verschiedenen Adressen getrennt. Dieser lokale Import verwendet die vom
+Handy gemeldeten Adressen. Für die zertifizierte Clientdatenschnittstelle
+gilt weiterhin die gewählte Einstellung für Manufacturer Tags.
+
 ## Gemeinsam fahren
 
 Firmware ab 0.2.92 meldet in `GET /timing/v2/info` das Merkmal

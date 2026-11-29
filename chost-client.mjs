@@ -394,6 +394,9 @@ export class ChostClient {
    }
   }
  }
+ lobbyStatus(){return this.request('lobby',{action:'status'});}
+ openLobby(){return this.request('lobby',{action:'open'});}
+ closeLobby(){return this.request('lobby',{action:'close'});}
  acquire(){return this.request('control',{action:'acquire'});}
  release(){return this.request('control',{action:'release'});}
  configure(configuration,revision,{defer=false}={}){return this.request('control',{action:'configure',configuration,expectedRevision:revision,defer});}

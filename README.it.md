@@ -24,6 +24,15 @@ Il server usa TLS reciproco per ottenere un’autorizzazione legata al browser, 
 - Dalla versione 0.2.93, `info.ipAddress` indica l’indirizzo IPv4 sulla rete Wi-Fi. Le sessioni certificate con permesso di controllo possono cambiare modalità dell’ESP con `setOperatingMode(mode)`. Il formato gara si imposta con `configure({race: ...}, revision)`. [Modalità dell’ESP](README.md#esp-betriebsmodus).
 - Rete Wi-Fi, password dell’host, audio, Discord, modalità operativa e firmware si configurano localmente.
 
+Dalla versione **0.2.129**, una sessione con `race.control` può controllare
+la lobby Carrera locale sull’host che ha creato la stanza con `lobbyStatus()`,
+`openLobby()` e `closeLobby()`. La chiusura scollega i piloti e termina il
+collegamento con la stanza online. La partenza manuale usa `ready()`.
+In **Zeitnahme → Fahrzeugimport verwalten** si registra l’UUID del pilota
+Carrera. L’ESP32 importa il catalogo al successivo ingresso del pilota e
+distingue le auto dello stesso modello tramite l’indirizzo Bluetooth.
+[Lobby locale e importazione](README.md#lokale-carrera-lobby-und-fahrzeugimport-ab-02129)
+
 ## Esempio di lettura
 
     const liveView = new AbortController();

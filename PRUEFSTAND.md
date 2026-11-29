@@ -1,5 +1,19 @@
 # Prüfstand der Betreiberanbindung
 
+## Fahrzeugimport und lokale Lobby mit Firmware 0.2.129
+
+Am physischen ESP32-C5 im Modus Externe Zeitnahme geprüft. Zwei Testfahrzeuge
+mit derselben Carrera-Modellkennung und unterschiedlichen Bluetooth-Adressen
+standen nach zwei Lobbybeitritten jeweils einmal im Fahrzeugbestand. Der
+Bestand war nach der Abmeldung abrufbar. Die Testregistrierung wurde entfernt.
+
+Mit echter Betreiberfreigabe über den verschlüsselten Kanal wurde die lokale
+Lobby geschlossen und wieder geöffnet. Eine reine Lesefreigabe wurde beim
+Schließversuch abgewiesen. Die manuelle Startfreigabe war bei geschlossener
+Lobby gesperrt und nach dem Öffnen möglich. Der Ausgangszustand wurde
+wiederhergestellt. Beide signierten Installer-Kataloge führen 0.2.129,
+Folge 329.
+
 ## Manufacturer Tags mit Firmware 0.2.110
 
 Am C5 in zwei Neustartzuständen geprüft. Der mit dem Betreiberzertifikat

@@ -24,6 +24,14 @@ The backend uses mutual TLS to request a grant, which is bound to the browser, E
 - From 0.2.93, `info.ipAddress` reports the current Wi-Fi IPv4 address. Certified controllers can change the ESP operating mode with `setOperatingMode(mode)`. Race formats remain in `configure({race: ...}, revision)`. [Operating mode](README.md#esp-betriebsmodus).
 - Wi-Fi, host password, audio preferences, Discord, device operation mode and firmware maintenance are configured locally.
 
+From **0.2.129**, callers with `race.control` can read and control the local
+Carrera lobby on the room leader with `lobbyStatus()`, `openLobby()`, and
+`closeLobby()`. Closing disconnects drivers and ends an active online room.
+Manual race release uses `ready()`. On the ESP32, **Zeitnahme → Fahrzeugimport
+verwalten** lets an organizer register a Carrera player UUID and import that
+player’s vehicle catalog on their next lobby join. Vehicles of the same model
+are kept separate by their Bluetooth addresses. [Lobby and vehicle import](README.md#lokale-carrera-lobby-und-fahrzeugimport-ab-02129)
+
 ## Example
 
     const liveView = new AbortController();

@@ -7,6 +7,12 @@ beschriebene Schnittstelle benötigt Firmware 0.2.60. Diese ist am 15. November
 2026 nach Übernahme von Client-PR 4 öffentlich für Erstinstallation und
 Aktualisierung veröffentlicht und vollständig zurückgeladen/geprüft worden.
 
+Ab 0.2.129 bietet die zertifizierte Sitzung mit `race.control` auf dem
+eröffnenden Host zusätzlich `operation: "lobby"` mit `status`, `open`
+und `close`. Änderungen belegen die Rennleitungssperre. Dieser Befehl
+steuert die lokale Carrera-Lobby. Die Startfreigabe und der Internetverbund
+verwenden weiterhin ihre eigenen Befehle.
+
 ## Zuständigkeiten und Datenweg
 
 Der bestehende Server auf silentserver.eu verwaltet Betreiber, stellt
