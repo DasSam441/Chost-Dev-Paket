@@ -1,5 +1,11 @@
 # Prüfstand der Betreiberanbindung
 
+## Streckentöne in der Laufauswertung mit Firmware 0.2.136
+
+Die Webtests prüfen den Eintrag je ausgelöstem Ton und Teil in der
+normalen Laufansicht. Die Fahrerfilterung bezieht sich auf die gespeicherten
+Bestätigungen. Der Laufbericht enthält Fahrer, Runde, Teilnummer und Zeit.
+
 ## Abgespielte Streckentöne mit Firmware 0.2.135
 
 Die Webtests prüfen die rote Markierung und die Bestätigung an den Host beim
