@@ -18,6 +18,12 @@ einem verbundenen Carrera-Benutzer gemeldeten Fahrzeugbestand anhand
 `playerId`. Der Host gibt pro physischem Auto eine betreiberspezifische
 `vehicleInstanceId` aus und legt keinen dauerhaften Fahrzeugbestand an.
 
+Ab 0.2.133 meldet `driver-started` beim Einzelstart die Freigabe nach
+Fahrzeugbestätigung des jeweiligen Handys. `configure` akzeptiert zusätzlich
+`race.yellowRestartLights`. Ist die Option aktiviert, meldet `yellow-flag`
+während der Neustartampel `active: true` und `restarting: true`. Bei Grün
+werden beide Werte falsch. Die Rennuhr läuft durch.
+
 ## Zuständigkeiten und Datenweg
 
 Der bestehende Server auf silentserver.eu verwaltet Betreiber, stellt

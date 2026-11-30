@@ -553,7 +553,7 @@ Werte werden abgelehnt. Zahlen sind JSON-Zahlen, Booleans nur `true`/`false`.
 | --- | --- |
 | Wurzel | `clubName`: 0..100 UTF-8-Bytes; `lobbyName`: 1..61 UTF-8-Bytes |
 | `fakeHost` | `accountName`, `carName`: je 1..61 UTF-8-Bytes |
-| `race` | `mode`: `training`/`race`/`individual`; `format`: `laps`/`time`; `lapCount`: 1..1000; `durationSeconds`: 60..59940, volle Minuten; `startDelaySeconds`: 0..30; `yellowMinimumMs`/`yellowMaximumMs`: 1000..30000, Minimum ≤ Maximum; `startLights`: Boolean |
+| `race` | `mode`: `training`/`race`/`individual`; `format`: `laps`/`time`; `lapCount`: 1..1000; `durationSeconds`: 60..59940, volle Minuten; `startDelaySeconds`: 0..30; `yellowMinimumMs`/`yellowMaximumMs`: 1000..30000, Minimum ≤ Maximum; `startLights`: Boolean; `yellowRestartLights`: Boolean ab 0.2.133, Standard `false` |
 | `track` | `type`: `modules`/`free`; `name`: 1..61 UTF-8-Bytes; `minimumLapSeconds`: 0..3600; `targetsPerLap`: 1..32 bei freier Strecke (ab 0.2.76); bei Modulen `code`, `sectorParts` |
 | `driving` | `drive`: 0..1; `wear`: 0..5; `steering`: 0..2; `steeringAssist`: 0..4; `brakeAssist`: 0..3; `wall`: 0..3; `tireMultiplier`/`fuelMultiplier`: 0..100; `penalty`, `yellowHostOnly`, `boost`: Boolean |
 
@@ -576,8 +576,11 @@ Empfangene Fahrereinstellungswünsche werden weiterhin durch Hostvorgaben ersetz
 ### Rennen ohne Hostfreigabe ab Firmware 0.2.70
 
 `race.mode: "individual"` verwendet weiterhin das gewählte Runden- oder Zeitrennen.
-Jeder Fahrer startet nach seinem eigenen „Fertig“ ohne Hostfreigabe und ohne
-Startampel. Die App beendet ihr eigenes Rennen und erhält ausschließlich ihr
+Jeder Fahrer startet nach seinem eigenen „Fertig“ und nach der Verbindung der
+App mit seinem Fahrzeug. Der C-Host gibt den Start ab Firmware 0.2.133 erst
+nach dieser Fahrzeugbestätigung gezielt für den jeweiligen Fahrer frei.
+Der Modus verwendet keine Hostfreigabe und keine Startampel. Die App beendet
+ihr eigenes Rennen und erhält ausschließlich ihr
 eigenes Ergebnis; andere Fahrer bleiben im Fahrbetrieb. Neue Fahrer können
 auch währenddessen beitreten. `startLights` wird in diesem Modus auf `false`
 normalisiert; Vorlauf und Gelbzeiten werden nicht angewendet.
@@ -831,7 +834,7 @@ Die rohen App-Rundenzähler aus Positionen nicht zusätzlich zählen.
 | `sector-lap` | `clientId`, `measurementLap`, `milliseconds` (Dauer), `sectors` als Liste `{number,valid,milliseconds?}`; bei ungültigem Sektor fehlt seine Zeit. Bei freier Strecke mit mehreren Targets kennzeichnet `source: "app_confirmed_target_intervals"` die Sektoren aus App-Zeiten (ab 0.2.77) |
 | `track-gap` | `lap`, `resolved`, `parts` (Teilnummern **ab 1**), `driver` mit `clientId`, Namen und `tag`; zusätzliche innere `id`/`sessionId` sind alte Anzeige-Kennungen, nicht die globale Ereignis-/Laufkennung |
 | `penalty` | `clientId`, `lapNumber` (rohe App-Rundennummer), `penaltySeconds` (erkannte Erhöhung), `totalPenaltySeconds` (absoluter Strafstand dieser App-Runde) |
-| `yellow-flag` | `active`: Rennflagge, unabhängig von der Startampel |
+| `yellow-flag` | `active`: Gelb ist aktiv. `restarting` ist ab 0.2.133 während der optionalen Neustartampel wahr. `active` bleibt bis Grün wahr. Die Rennuhr läuft durch. |
 | `start-plan`, `start-phase`, `start-cancelled` | Siehe Ampel und Uhr |
 
 `penalty` ist eine unmittelbare Hinweismeldung. Für die Rundenbuchhaltung

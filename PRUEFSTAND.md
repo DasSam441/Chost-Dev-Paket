@@ -1,5 +1,15 @@
 # Prüfstand der Betreiberanbindung
 
+## Einzelstart und Neustartampel mit Firmware 0.2.133
+
+Der Protokolltest reproduziert die vorzeitige Freigabe mit 0.2.132. Er prüft
+für beide App-Protokollformate, dass `driver-started` nach der getrennten
+Fahrzeugbestätigung eintritt. Runden- und Zeitrennen sind abgedeckt.
+Der Neustarttest prüft die Flaggenphasen Gelb, Neustart und Aus sowie die
+durchlaufende Rennuhr, einen Rennabbruch und einen Wiederbeitritt während
+der Ampelphase. Der Betreiberprüfstand prüft den neuen Konfigurationswert.
+Beide signierten Installer-Kataloge führen 0.2.133, Folge 333.
+
 ## Fahrzeugabfrage und lokale Lobby mit Firmware 0.2.130
 
 Am physischen ESP32-C5 im Modus Externe Zeitnahme mit einer echten

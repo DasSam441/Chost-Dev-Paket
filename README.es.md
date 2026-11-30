@@ -30,6 +30,13 @@ y `closeLobby()`. El cierre desconecta a los pilotos y termina la conexión
 con la sala en línea. La salida manual se autoriza con `ready()`.
 [API de la sala](README.md#lokale-carrera-lobby-ab-02129)
 
+Desde **0.2.133**, cada piloto puede tomar la salida individual en cuanto su
+aplicación Carrera confirma que el coche está listo. El evento `driver-started`
+marca esa salida. Los pilotos que aún están conectando su coche pueden salir más tarde.
+Activa `race.yellowRestartLights` para usar el semáforo de relanzamiento. El
+evento `yellow-flag` indica `restarting: true` y mantiene `active: true` hasta
+la luz verde. El reloj de carrera sigue en marcha.
+
 Desde **0.2.130**, `vehicleCatalog(playerId)` permite al cronometraje certificado
 consultar los coches comunicados por una cuenta Carrera conectada. El C-Host
 no guarda el catálogo de forma permanente. `vehicleInstanceId` distingue

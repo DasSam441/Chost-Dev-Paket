@@ -30,6 +30,13 @@ la lobby Carrera locale sull’host che ha creato la stanza con `lobbyStatus()`,
 collegamento con la stanza online. La partenza manuale usa `ready()`.
 [API della lobby](README.md#lokale-carrera-lobby-ab-02129)
 
+Dalla versione **0.2.133**, ogni pilota può partire individualmente quando la
+sua app Carrera conferma che l’auto è pronta. L’evento `driver-started` indica la
+partenza. I piloti che stanno ancora collegando l’auto possono partire in seguito.
+Attiva `race.yellowRestartLights` per usare il semaforo di ripartenza. L’evento
+`yellow-flag` indica `restarting: true` e mantiene `active: true` fino al verde.
+Il cronometro di gara continua a scorrere.
+
 Dalla versione **0.2.130**, `vehicleCatalog(playerId)` permette al cronometraggio
 certificato di leggere le auto segnalate da un account Carrera connesso.
 Il C-Host non salva il catalogo in modo permanente. `vehicleInstanceId`
