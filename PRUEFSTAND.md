@@ -1,10 +1,11 @@
 # Prüfstand der Betreiberanbindung
 
-## Live-Streckenwarnung mit Firmware 0.2.134
+## Abgespielte Streckentöne mit Firmware 0.2.135
 
-Die Webtests prüfen den Streckenton und die Markierung anhand desselben
-`track-gap`-Ereignisses. Sie prüfen auch mehrere Teilnummern, Nachmeldungen,
-einen abweichenden Streckencode und das automatische Ende der Anzeige.
+Die Webtests prüfen die rote Markierung und die Bestätigung an den Host beim
+Start des Streckentons. Eine Warnung bei gesperrtem Ton und eine Nachmeldung
+führen zu keiner Bestätigung. Sie prüfen außerdem mehrere Teilnummern, einen
+abweichenden Streckencode, das Ende der Anzeige und den separaten CSV-Export.
 
 ## Einzelstart und Neustartampel mit Firmware 0.2.133
 

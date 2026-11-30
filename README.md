@@ -832,7 +832,8 @@ Die rohen App-Rundenzähler aus Positionen nicht zusätzlich zählen.
 | `configuration` | Die beschriebenen Einstellungen plus Rennformat/Streckenname |
 | `sector-crossing` | `clientId`, `reader`, `milliseconds` (Ganzzahl der monotonen Hostuhr). Messpunkt 0 ist Start-Ziel, weitere von 1 bis höchstens 16 |
 | `sector-lap` | `clientId`, `measurementLap`, `milliseconds` (Dauer), `sectors` als Liste `{number,valid,milliseconds?}`; bei ungültigem Sektor fehlt seine Zeit. Bei freier Strecke mit mehreren Targets kennzeichnet `source: "app_confirmed_target_intervals"` die Sektoren aus App-Zeiten (ab 0.2.77) |
-| `track-gap` | `lap`, `resolved`, `parts` (Teilnummern **ab 1**), `driver` mit `clientId`, Namen und `tag`; ab 0.2.134 `trackCode` zur Zuordnung der Teilnummern zum Streckenplan. Die inneren Felder `id` und `sessionId` dienen der Anzeige. Die äußeren Kennungen identifizieren Ereignis und Lauf. |
+| `track-gap` | `lap`, `resolved`, `parts` (Teilnummern **ab 1**), `driver` mit `clientId`, Namen und `tag`; `trackCode` ordnet die Teilnummern dem Streckenplan zu. Die inneren Felder `id` und `sessionId` dienen der Anzeige. Die äußeren Kennungen identifizieren Ereignis und Lauf. |
+| `track-tone` | Ab 0.2.135. Ein Browser hat den zu `track-gap` gehörenden Streckenton gestartet. Dieselben Teilnummern, Fahrer, Runde und inneren Warnungskennungen. `receivedUptimeMs` ist die Empfangszeit der ursprünglichen Warnung am Host. Mehrere Wiedergaben derselben Warnung ergeben einen Eintrag. |
 | `penalty` | `clientId`, `lapNumber` (rohe App-Rundennummer), `penaltySeconds` (erkannte Erhöhung), `totalPenaltySeconds` (absoluter Strafstand dieser App-Runde) |
 | `yellow-flag` | `active`: Gelb ist aktiv. `restarting` ist ab 0.2.133 während der optionalen Neustartampel wahr. `active` bleibt bis Grün wahr. Die Rennuhr läuft durch. |
 | `start-plan`, `start-phase`, `start-cancelled` | Siehe Ampel und Uhr |
