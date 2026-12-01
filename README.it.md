@@ -56,6 +56,13 @@ La direzione di gara esterna può impostare `race.yellowRestartLights` con
 `configure()`. L’evento `yellow-flag` indica `active: true` e
 `restarting: true` durante la ripartenza, poi `active: false` al verde.
 
+Dal firmware **0.2.139**, `setYellowFlag(true, revision, sessionId)` attiva la
+bandiera. Usa `setYellowFlag(false, revision, sessionId, {restartLights: true})`
+per revocarla con il semaforo, oppure passa `false` in `restartLights` per
+revocarla subito. Se ometti `restartLights`, si applica l’impostazione salvata.
+Il comando richiede `race.control`, la prenotazione della direzione di gara e
+il cronometro di gara attivo sull’host che ha creato la stanza. [Riferimento](README.md#gelbe-flagge-über-die-externe-zeitnahme-ab-02139)
+
 ## Esempio di lettura
 
     const liveView = new AbortController();

@@ -1,5 +1,15 @@
 # Prüfstand der Betreiberanbindung
 
+## Gelbe Flagge über die externe Zeitnahme mit Firmware 0.2.139
+
+Der Browsermodultest prüft `control` mit `action: "yellow-flag"` für Setzen
+und Aufheben mit `restartLights: true`, `false` oder ohne dieses Feld.
+Ein isolierter Test des Befehls prüft Rechte, Rennleitungssperre,
+Konfigurationsrevision, Laufkennung und ungültige Argumente. Der Rennleitungsprüfstand
+prüft an beiden Carrera-Nachrichtenformaten beide Überschreibungen,
+die Ampeleinblendung, das Ende der Gelbphase bei Grün und die weiterlaufende
+Rennuhr. Beide Überschreibungen lassen die Einstellung unverändert.
+
 ## Getrennte Lobbynamen mit Firmware 0.2.138
 
 Die Betreiberprüfungen decken den separaten Namen, die lokale Namenswahl,

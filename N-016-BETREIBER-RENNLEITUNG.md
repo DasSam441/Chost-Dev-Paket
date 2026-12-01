@@ -24,6 +24,13 @@ Fahrzeugbestätigung des jeweiligen Handys. `configure` akzeptiert zusätzlich
 während der Neustartampel `active: true` und `restarting: true`. Bei Grün
 werden beide Werte falsch. Die Rennuhr läuft durch.
 
+Ab 0.2.139 setzt und löscht `control` mit `action: "yellow-flag"` die Flagge.
+Der eröffnende Host prüft `race.control`, die Rennleitungssperre,
+`expectedRevision` und `sessionId`. `active` ist ein Boolean und der
+Befehl erfordert eine laufende Rennuhr. Beim Aufheben kann `restartLights`
+die gespeicherte Ampelvorgabe für diesen Aufruf überschreiben. Der Zustand
+steht in der Rennleitungsantwort und im Ereignis `yellow-flag`.
+
 ## Zuständigkeiten und Datenweg
 
 Der bestehende Server auf silentserver.eu verwaltet Betreiber, stellt

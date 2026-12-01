@@ -52,6 +52,35 @@ Neustartampel. Die beiden Ampeln lassen sich separat einschalten.
 Während der Neustartampel meldet das Ereignis `yellow-flag`
 `active: true` und `restarting: true`. Bei Grün meldet es `active: false`.
 
+### Gelbe Flagge über die externe Zeitnahme ab 0.2.139
+
+`GET /timing/v2/info` meldet das Merkmal `yellow-flag-control-v1`. Der Befehl
+erfordert `race.control`, die mit `acquire()` reservierte Rennleitung und
+eine laufende Rennuhr auf dem eröffnenden C-Host. Verwende die
+aktuelle `revision` und `sessionId` aus `state()` oder der letzten
+Rennleitungsantwort.
+
+```javascript
+await host.setYellowFlag(true, revision, sessionId);
+
+// Beim Aufheben genau eine Variante verwenden.
+await host.setYellowFlag(false, revision, sessionId, {restartLights: true});
+await host.setYellowFlag(false, revision, sessionId, {restartLights: false});
+await host.setYellowFlag(false, revision, sessionId);
+```
+
+`restartLights: true` startet beim Aufheben die Neustartampel.
+`restartLights: false` gibt das Rennen sofort frei. Ohne das Feld gilt
+`race.yellowRestartLights`. Die Auswahl gilt für diesen Aufruf.
+
+Die verschlüsselte Operation `control` erwartet `action: "yellow-flag"`,
+`active` als Boolean, `expectedRevision` und `sessionId`. `restartLights`
+ist ein optionaler Boolean ausschließlich beim Aufheben. Die Antwort und
+`state()` liefern `yellowFlag`, `yellowRestarting` und `canSetYellowFlag`.
+Ein erneutes Aufheben während der Ampel lässt sie weiterlaufen. Erneutes
+Setzen währenddessen liefert `409 yellow_restart_in_progress`. Ohne laufende
+Rennuhr liefert der Befehl `409 race_not_running`.
+
 ## Manufacturer Tags ab 0.2.110
 
 Die Einstellung **Betriebsmodus → Manufacturer Tags verwenden** ist ab Werk aus.
@@ -525,6 +554,7 @@ state = await host.ready(true, state.revision, state.sessionId);
 | `configure` | `expectedRevision`, `configuration`, optional `defer:true` | Validierte Teiländerung, gegebenenfalls vormerken |
 | `cancel-pending` | `expectedRevision` | Vormerkung löschen |
 | `ready` | `expectedRevision`, `sessionId`, `ready` als Boolean | Virtuellen Host bereit/nicht bereit setzen |
+| `yellow-flag` | `expectedRevision`, `sessionId`, `active` als Boolean, beim Aufheben optional `restartLights` | Gelbe Flagge setzen oder aufheben ab 0.2.139 |
 | `finish` | `expectedRevision`, `sessionId` | Bestehenden Ergebnisablauf auslösen |
 
 Konfigurationsänderungen erfordern eine leere untätige Lobby, keine aktive

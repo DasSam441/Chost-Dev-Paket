@@ -405,5 +405,10 @@ export class ChostClient {
  release(){return this.request('control',{action:'release'});}
  configure(configuration,revision,{defer=false}={}){return this.request('control',{action:'configure',configuration,expectedRevision:revision,defer});}
  ready(ready,revision,sessionId){return this.request('control',{action:'ready',ready,expectedRevision:revision,sessionId});}
+ setYellowFlag(active,revision,sessionId,{restartLights}={}){
+  const args={action:'yellow-flag',active,expectedRevision:revision,sessionId};
+  if(restartLights!==undefined)args.restartLights=restartLights;
+  return this.request('control',args);
+ }
  finish(revision,sessionId){return this.request('control',{action:'finish',expectedRevision:revision,sessionId});}
 }

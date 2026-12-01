@@ -56,6 +56,13 @@ La dirección de carrera externa puede configurar `race.yellowRestartLights`
 con `configure()`. El evento `yellow-flag` indica `active: true` y
 `restarting: true` durante el relanzamiento y `active: false` con la luz verde.
 
+Desde **0.2.139**, `setYellowFlag(true, revision, sessionId)` activa la bandera.
+Usa `setYellowFlag(false, revision, sessionId, {restartLights: true})` para
+retirarla con semáforo o pasa `false` en `restartLights` para retirarla de
+inmediato. Si omites `restartLights`, se aplica el ajuste guardado. El comando
+requiere `race.control`, la reserva de la dirección de carrera y el reloj de
+carrera en marcha en el host que creó la sala. [Referencia](README.md#gelbe-flagge-über-die-externe-zeitnahme-ab-02139)
+
 ## Ejemplo de lectura
 
     const liveView = new AbortController();

@@ -53,6 +53,13 @@ External race control can set `race.yellowRestartLights` with `configure()`.
 The `yellow-flag` event reports `active: true` and `restarting: true` while
 the restart lights are active, then `active: false` at green.
 
+From **0.2.139**, `setYellowFlag(true, revision, sessionId)` sets the flag.
+Use `setYellowFlag(false, revision, sessionId, {restartLights: true})` to
+clear it with restart lights, or pass `false` as `restartLights` to clear it
+immediately. Omitting `restartLights` uses the saved race setting. This command
+requires `race.control`, the race-control lease and a running race clock on
+the host that created the room. [Command reference](README.md#gelbe-flagge-über-die-externe-zeitnahme-ab-02139)
+
 ## Example
 
     const liveView = new AbortController();
