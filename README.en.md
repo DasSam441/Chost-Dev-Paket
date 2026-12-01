@@ -32,14 +32,26 @@ Manual race release uses `ready()`. [Lobby API](README.md#lokale-carrera-lobby-a
 From **0.2.133**, an individual start is released for each driver once their
 Carrera app has confirmed that its car is ready. `driver-started` marks that
 release. Drivers still connecting their cars can start later.
-Set `race.yellowRestartLights` to enable the optional restart lights after a
-yellow flag. The `yellow-flag` event reports `restarting: true` and keeps
-`active: true` until green. The race clock keeps running.
 
 From **0.2.130**, `vehicleCatalog(playerId)` lets a certified timing system
 read the reported cars of a connected Carrera account. The C-Host keeps no
 persistent vehicle catalog. `vehicleInstanceId` distinguishes individual
 cars, including cars of the same model. [Vehicle catalog API](README.md#fahrzeugabfrage-nach-carrera-benutzer-id-ab-02130)
+
+## Yellow flag and restart lights
+
+During a race, select **Yellow flag** or **Clear yellow flag** in the **Race Monitor**.
+For an online room, use the Race Monitor of the host that created the room.
+
+From firmware **0.2.133**, enable **Restart lights after a yellow flag** in
+**Race settings** while the lobby is empty. By default, clearing the flag
+ends the yellow phase immediately. With restart lights enabled, the Carrera
+app shows the lights and the yellow phase ends at green. The race clock
+keeps running.
+
+External race control can set `race.yellowRestartLights` with `configure()`.
+The `yellow-flag` event reports `active: true` and `restarting: true` while
+the restart lights are active, then `active: false` at green.
 
 ## Example
 

@@ -23,6 +23,7 @@ als kennwortgeschützte P12-Datei. [USB-Installer](https://silentserver.eu/chost
 über die zertifizierte Schnittstelle steuern. Die Zeitnahme verbindet sich für
 die gemeinsamen Messdaten mit dem eröffnenden Host. Eine gelbe Flagge wird als
 Ereignis gemeldet. Gelbe Flagge und Rennabbruch lassen sich am Race Monitor auslösen.
+[Gelbe Flagge und Neustartampel](#gelbe-flagge-und-neustartampel)
 
 Die früheren Pfade geben HTTP 410 mit dem Fehlercode
 `certified_connection_required` zurück. Der Freigabedienst und die
@@ -31,6 +32,25 @@ Zertifikatsverwaltung sind unter den folgenden Adressen erreichbar.
 - [Öffentlicher Prüfschlüssel](https://silentserver.eu/chost/api/v1/operators/key)
 - [Freigaben per Betreiberzertifikat](https://silentserver.eu:47890/chost/api/v1/operators/grant)
 - [Verwaltung der Betreiberzugänge](https://silentserver.eu/chost/operators/)
+
+## Gelbe Flagge und Neustartampel
+
+Im laufenden Rennen setzt du die Flagge über **Race Monitor → Gelbe Flagge**.
+Mit **Gelbe Flagge aufheben** leitest du die Freigabe ein. In einem
+Internetraum bedient der eröffnende Host die Flagge im Race Monitor.
+
+Ab Firmware **0.2.133** kannst du bei leerer Lobby unter **Renneinstellungen →
+Neustartampel nach gelber Flagge** die Ampel für die Freigabe einschalten und
+speichern. Standardmäßig endet Gelb sofort. Mit eingeschalteter Neustartampel
+zeigt der Race Monitor **Neustartampel läuft**. Die Carrera-App zeigt die
+Ampel und Gelb endet bei Grün. Die Rennuhr läuft durch.
+
+Die externe Rennleitung kann die Option mit
+`configure({race: {yellowRestartLights: true}}, revision)` setzen.
+`race.yellowMinimumMs` und `race.yellowMaximumMs` gelten für Start- und
+Neustartampel. Die beiden Ampeln lassen sich separat einschalten.
+Während der Neustartampel meldet das Ereignis `yellow-flag`
+`active: true` und `restarting: true`. Bei Grün meldet es `active: false`.
 
 ## Manufacturer Tags ab 0.2.110
 

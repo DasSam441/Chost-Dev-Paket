@@ -33,15 +33,28 @@ con la sala en línea. La salida manual se autoriza con `ready()`.
 Desde **0.2.133**, cada piloto puede tomar la salida individual en cuanto su
 aplicación Carrera confirma que el coche está listo. El evento `driver-started`
 marca esa salida. Los pilotos que aún están conectando su coche pueden salir más tarde.
-Activa `race.yellowRestartLights` para usar el semáforo de relanzamiento. El
-evento `yellow-flag` indica `restarting: true` y mantiene `active: true` hasta
-la luz verde. El reloj de carrera sigue en marcha.
 
 Desde **0.2.130**, `vehicleCatalog(playerId)` permite al cronometraje certificado
 consultar los coches comunicados por una cuenta Carrera conectada. El C-Host
 no guarda el catálogo de forma permanente. `vehicleInstanceId` distingue
 coches aunque sean del mismo modelo.
 [API de vehículos](README.md#fahrzeugabfrage-nach-carrera-benutzer-id-ab-02130)
+
+## Bandera amarilla y semáforo de relanzamiento
+
+Durante la carrera, selecciona **Bandera amarilla** o **Retirar la bandera
+amarilla** en el **Monitor de carrera**. En una sala en línea, usa el monitor
+del host que creó la sala.
+
+Desde el firmware **0.2.133**, puedes activar **Semáforo de relanzamiento tras
+bandera amarilla** en **Ajustes de carrera** con la sala vacía. Por defecto, la
+fase amarilla termina en cuanto retiras la bandera. Con el semáforo activado,
+la aplicación Carrera lo muestra y la fase amarilla termina con la luz verde.
+El reloj de carrera sigue en marcha.
+
+La dirección de carrera externa puede configurar `race.yellowRestartLights`
+con `configure()`. El evento `yellow-flag` indica `active: true` y
+`restarting: true` durante el relanzamiento y `active: false` con la luz verde.
 
 ## Ejemplo de lectura
 

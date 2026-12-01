@@ -33,15 +33,28 @@ collegamento con la stanza online. La partenza manuale usa `ready()`.
 Dalla versione **0.2.133**, ogni pilota può partire individualmente quando la
 sua app Carrera conferma che l’auto è pronta. L’evento `driver-started` indica la
 partenza. I piloti che stanno ancora collegando l’auto possono partire in seguito.
-Attiva `race.yellowRestartLights` per usare il semaforo di ripartenza. L’evento
-`yellow-flag` indica `restarting: true` e mantiene `active: true` fino al verde.
-Il cronometro di gara continua a scorrere.
 
 Dalla versione **0.2.130**, `vehicleCatalog(playerId)` permette al cronometraggio
 certificato di leggere le auto segnalate da un account Carrera connesso.
 Il C-Host non salva il catalogo in modo permanente. `vehicleInstanceId`
 distingue le singole auto anche quando sono dello stesso modello.
 [API dei veicoli](README.md#fahrzeugabfrage-nach-carrera-benutzer-id-ab-02130)
+
+## Bandiera gialla e semaforo di ripartenza
+
+Durante la gara, seleziona **Bandiera gialla** o **Revoca la bandiera gialla**
+nel **Monitor di gara**. Per una stanza online, usa il monitor dell’host che
+ha creato la stanza.
+
+Dal firmware **0.2.133**, a lobby vuota puoi attivare **Semaforo di ripartenza
+dopo la bandiera gialla** nelle **Impostazioni di gara**. Per impostazione
+predefinita, la fase gialla termina appena revochi la bandiera. Con il
+semaforo attivo, l’app Carrera lo mostra e la fase gialla termina al verde.
+Il cronometro di gara continua a scorrere.
+
+La direzione di gara esterna può impostare `race.yellowRestartLights` con
+`configure()`. L’evento `yellow-flag` indica `active: true` e
+`restarting: true` durante la ripartenza, poi `active: false` al verde.
 
 ## Esempio di lettura
 
