@@ -1,5 +1,14 @@
 # Prüfstand der Betreiberanbindung
 
+## Getrennte Lobbynamen mit Firmware 0.2.138
+
+Die Betreiberprüfungen decken den separaten Namen, die lokale Namenswahl,
+die unveränderte Schreibsperre für `lobbyName` und den Rückfall auf den
+lokalen Namen durch `externalLobbyName: ''` ab.
+Am physischen C5 wurde der Zeitnahmename über eine zertifizierte Sitzung
+gesetzt. Die Carrera-Raumsuche lieferte den jeweiligen Namen nach Wechseln
+in beide Betriebsmodi. Beide Namen wurden unabhängig gespeichert.
+
 ## Hostnamen und Fahrertyp mit Firmware 0.2.137
 
 Der Betreiberprüfstand prüft die Ablehnung aller vier Namen, vollständige

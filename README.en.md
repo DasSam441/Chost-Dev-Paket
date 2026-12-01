@@ -56,6 +56,8 @@ From firmware 0.2.95, the ESP32 sends measurements as they arrive over the encry
 
 From 0.2.137, edit the club name, lobby name and virtual host account and car names in the ESP's local setup. `state()` returns the saved values. A `configure` request that proposes a different name returns `403 host_names_read_only`.
 
+From 0.2.138, `configure({externalLobbyName: 'Club race'}, revision)` stores a lobby name for External Timing mode. An empty string selects the local name. Standalone mode uses the local lobby name. `state().activeLobbyName` shows the name in use.
+
 From **0.2.101**, entries in `positions` and the `profile` returned by `clients` may include `pitLane: {kind, lane}`. The values of `kind` are 0 for none, 1 for approaching and 2 for in the pit lane. `lane` is the integer reported by the Carrera app. The field appears after the first report in the current connection.
 
 From 0.2.97, `onLapPreview({id, record})` shows lap times before they reach flash. A null record clears the preview. Use the confirmed `onBatch` record with the same ID for scoring and storage.

@@ -58,6 +58,8 @@ Dal firmware 0.2.95, l’ESP32 invia le misurazioni in tempo reale attraverso il
 
 Dal firmware 0.2.137, i nomi del club, della lobby, dell’account e dell’auto dell’host virtuale si modificano nelle impostazioni locali dell’ESP. `state()` restituisce i valori salvati. Se `configure` propone un nome diverso, restituisce `403 host_names_read_only`.
 
+Dal firmware 0.2.138, `configure({externalLobbyName: 'Gara del club'}, revision)` salva un nome della lobby per il cronometraggio esterno. Una stringa vuota seleziona il nome locale. La modalità autonoma usa il nome locale. `state().activeLobbyName` indica il nome attivo.
+
 Dalla versione **0.2.101**, le voci di `positions` e il `profile` restituito da `clients` possono includere `pitLane: {kind, lane}`. I valori di `kind` sono 0 per nessuna occupazione, 1 per avvicinamento e 2 per ingresso nella corsia box. `lane` è il valore intero inviato dall’app Carrera. Il campo compare dopo la prima segnalazione nella connessione corrente.
 
 Dal firmware 0.2.97, `onLapPreview({id, record})` mostra il giro prima della scrittura nella memoria flash. Un record nullo rimuove l’anteprima. Usa il record confermato di `onBatch` con lo stesso ID per la classifica e l’archivio.

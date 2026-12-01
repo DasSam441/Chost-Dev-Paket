@@ -537,6 +537,21 @@ Enthält `configure` einen abweichenden Namen, wird die gesamte Anfrage mit
 Änderung. Eine zurückgesendete Konfiguration mit identischen Namen bleibt
 gültig.
 
+### Eigener Lobbyname für die externe Zeitnahme ab 0.2.138
+
+Eine zertifizierte Rennleitung kann im Modus „Externe Zeitnahme“ mit
+`host.configure({externalLobbyName: 'Clubrennen'}, revision)` einen eigenen
+Lobbynamen speichern. Die Rennleitungssperre gilt. Der Host übernimmt den
+Namen bei leerer Lobby. `defer: true` merkt die Änderung bis zu einer leeren
+Lobby im Modus „Externe Zeitnahme“ vor.
+
+`configuration.lobbyName` bleibt der in der lokalen Einrichtung gespeicherte
+Name. `configuration.externalLobbyName` enthält den Namen der Zeitnahme.
+`activeLobbyName` zeigt den aktiven Namen. Mit `externalLobbyName: ''` gilt
+auch in der externen Zeitnahme der lokale Name. Im Standalone-Betrieb gilt
+der lokale Name aus der Einrichtung. `/timing/v2/info` meldet
+`external-lobby-name-v1`.
+
 ### Konfigurationsfelder
 
 Teiländerungen sind erlaubt; unbekannte Felder, falsche Typen und ungültige
@@ -545,6 +560,7 @@ Werte werden abgelehnt. Zahlen sind JSON-Zahlen, Booleans nur `true`/`false`.
 | Objekt | Felder und Grenzen |
 | --- | --- |
 | Wurzel | `clubName` und `lobbyName` sind ab 0.2.137 schreibgeschützt |
+| Wurzel | `externalLobbyName`: 0 bis 61 UTF-8-Bytes ab 0.2.138 |
 | `fakeHost` | `accountName` und `carName` sind ab 0.2.137 schreibgeschützt |
 | `race` | `mode`: `training`/`race`/`individual`; `format`: `laps`/`time`; `lapCount`: 1..1000; `durationSeconds`: 60..59940, volle Minuten; `startDelaySeconds`: 0..30; `yellowMinimumMs`/`yellowMaximumMs`: 1000..30000, Minimum ≤ Maximum; `startLights`: Boolean; `yellowRestartLights`: Boolean ab 0.2.133, Standard `false` |
 | `track` | `type`: `modules`/`free`; `name`: 1..61 UTF-8-Bytes; `minimumLapSeconds`: 0..3600; `targetsPerLap`: 1..32 bei freier Strecke (ab 0.2.76); bei Modulen `code`, `sectorParts` |

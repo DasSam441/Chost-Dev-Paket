@@ -212,6 +212,10 @@ Ab 0.2.137 werden `clubName`, `lobbyName` sowie `fakeHost.accountName` und
 `fakeHost.carName` lokal am ESP gepflegt. Die Betreiber-Rennleitung kann
 sie lesen. Vorschläge mit abweichenden Namen werden auch beim Vormerken
 mit `403 host_names_read_only` abgelehnt.
+Ab 0.2.138 kann dieselbe Rennleitung mit `configuration.externalLobbyName`
+einen eigenen Namen für den Modus „Externe Zeitnahme“ speichern. Ein leerer
+Wert verwendet dort den lokalen Namen. `activeLobbyName` gibt den aktuellen
+Namen aus.
 Lauf bleibt bei Verbindungsabbruch auf dem ESP aktiv. Lokale Eigentümerbedienung
 und Raumersteller-Vorgaben bleiben maßgeblich. WLAN, Kennwort und Firmware
 werden nicht ohne gesonderte Geräteverwaltungsrechte geöffnet.
