@@ -1,5 +1,14 @@
 # Prüfstand der Betreiberanbindung
 
+## Hostnamen und Fahrertyp mit Firmware 0.2.137
+
+Der Betreiberprüfstand prüft die Ablehnung aller vier Namen, vollständige
+Konfigurationen mit identischen Namen sowie erlaubte Rennänderungen. Die
+Webtests prüfen Personen- und Robotersymbole mit zugänglichen Beschriftungen.
+Der aktive C5 lehnt alle vier Änderungen über einen zertifizierten Betreiber
+auch mit `defer: true` ab. Der einmalige Reset und das Beibehalten späterer
+lokaler Änderungen beim Neustart sind am Gerät bestätigt.
+
 ## Streckentöne in der Laufauswertung mit Firmware 0.2.136
 
 Die Webtests prüfen den Eintrag je ausgelöstem Ton und Teil in der

@@ -208,9 +208,10 @@ Rennleitung: Training/Runden-/Zeitrennen, Runden-/Zeitvorgaben, Startbereitschaf
 Vorlauf, Ampelminimum/-maximum, Strecke, Mindestzeit, Sektoren und gemeinsame
 Fahreinstellungen. Der ESP validiert und bestätigt alles, verwaltet eine
 einzige schreibende Rennleitung, erkennt doppelte Befehle und Konflikte.
-Ab 0.2.98 kann die Rennleitung mit `configuration.fakeHost` die Felder
-`accountName` und `carName` getrennt für die Carrera-Lobby konfigurieren.
-Die bestehende Berechtigung `race.control` gilt dafür.
+Ab 0.2.137 werden `clubName`, `lobbyName` sowie `fakeHost.accountName` und
+`fakeHost.carName` lokal am ESP gepflegt. Die Betreiber-Rennleitung kann
+sie lesen. Vorschläge mit abweichenden Namen werden auch beim Vormerken
+mit `403 host_names_read_only` abgelehnt.
 Lauf bleibt bei Verbindungsabbruch auf dem ESP aktiv. Lokale Eigentümerbedienung
 und Raumersteller-Vorgaben bleiben maßgeblich. WLAN, Kennwort und Firmware
 werden nicht ohne gesonderte Geräteverwaltungsrechte geöffnet.

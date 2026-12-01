@@ -54,7 +54,7 @@ cars, including cars of the same model. [Vehicle catalog API](README.md#fahrzeug
 
 From firmware 0.2.95, the ESP32 sends measurements as they arrive over the encrypted local connection. The browser module reconnects with the last applied cursor and retrieves available durable data after a gap. Use an `AbortController` for `liveView` and abort it when closing the view. Existing clients can still call `events()`. Deduplicate durable records by ID and live records by boot ID and sequence. Replace positions only when a list is supplied. [Live stream protocol in German](README.md#verschlüsselter-live-kanal-ab-0295)
 
-From 0.2.98, use `configure({fakeHost: {accountName, carName}}, revision)` to set the virtual host’s two lobby names. Read the saved values with `state()`.
+From 0.2.137, edit the club name, lobby name and virtual host account and car names in the ESP's local setup. `state()` returns the saved values. A `configure` request that proposes a different name returns `403 host_names_read_only`.
 
 From **0.2.101**, entries in `positions` and the `profile` returned by `clients` may include `pitLane: {kind, lane}`. The values of `kind` are 0 for none, 1 for approaching and 2 for in the pit lane. `lane` is the integer reported by the Carrera app. The field appears after the first report in the current connection.
 

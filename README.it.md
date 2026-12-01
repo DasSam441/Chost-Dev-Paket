@@ -56,7 +56,7 @@ distingue le singole auto anche quando sono dello stesso modello.
 
 Dal firmware 0.2.95, l’ESP32 invia le misurazioni in tempo reale attraverso il canale locale cifrato. Il modulo si riconnette con l’ultimo cursore applicato e recupera i dati persistenti ancora disponibili. Usa un `AbortController` per `liveView` e annullalo quando chiudi la vista. I client esistenti possono ancora usare `events()`. Elimina i duplicati per ID del record o, per gli eventi in diretta, per ID di avvio e sequenza. Sostituisci le posizioni solo se ricevi un elenco. [Protocollo in tedesco](README.md#verschlüsselter-live-kanal-ab-0295)
 
-Dal firmware 0.2.98, `configure({fakeHost: {accountName, carName}}, revision)` imposta i nomi dell’account e dell’auto dell’host virtuale. Leggi i valori con `state()`.
+Dal firmware 0.2.137, i nomi del club, della lobby, dell’account e dell’auto dell’host virtuale si modificano nelle impostazioni locali dell’ESP. `state()` restituisce i valori salvati. Se `configure` propone un nome diverso, restituisce `403 host_names_read_only`.
 
 Dalla versione **0.2.101**, le voci di `positions` e il `profile` restituito da `clients` possono includere `pitLane: {kind, lane}`. I valori di `kind` sono 0 per nessuna occupazione, 1 per avvicinamento e 2 per ingresso nella corsia box. `lane` è il valore intero inviato dall’app Carrera. Il campo compare dopo la prima segnalazione nella connessione corrente.
 

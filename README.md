@@ -524,25 +524,18 @@ kann die Zeitnahme empfangene Runden-, Strafzeit- und Streckenereignisse
 verwenden. Die Carrera-Lobby, WLAN, Hostkennwort, Discord-Zugänge, Gerätediagnose
 und Firmwarewartung sind Aufgaben der lokalen Einrichtung.
 
-### Fake-Host-Namen ab 0.2.98
+### Hostnamen ab 0.2.137
 
-`GET /timing/v2/info` meldet `fake-host-names-v1`. In der ESP-Oberfläche
-stehen die beiden Felder unter **Einrichtung → Fake Host**.
-Die zertifizierte Rennleitung kann dieselben Werte in einer leeren Lobby
-einzeln oder zusammen ändern. `director.configuration.fakeHost` und
-`snapshot.fakeHost` liefern die gespeicherten Namen.
+Club- und Lobbyname sowie Konto- und Autoname des virtuellen Hosts werden
+in der lokalen **Einrichtung** geändert. Die externe Zeitnahme kann sie über
+`director.configuration` lesen. `snapshot.fakeHost` enthält die beiden
+Namen des virtuellen Hosts. `GET /timing/v2/info` meldet
+`host-names-read-only-v1`.
 
-```js
-let director = await host.acquire();
-director = await host.configure({
-  fakeHost: {accountName: 'Rennleitung', carName: 'Pace Car'}
-}, director.revision);
-```
-
-Beide Namen sind 1 bis 61 UTF-8-Bytes lang und erscheinen in der Carrera-Lobby.
-Beim Aktualisieren bleiben ausgelassene Felder erhalten. Alte
-Konfigurationen verwenden für beide Felder den bisherigen Wert `Fake Host`.
-Eine reine Namensänderung lässt die Startfreigabe bestehen.
+Enthält `configure` einen abweichenden Namen, wird die gesamte Anfrage mit
+`403 host_names_read_only` abgelehnt. Das gilt auch beim Vormerken einer
+Änderung. Eine zurückgesendete Konfiguration mit identischen Namen bleibt
+gültig.
 
 ### Konfigurationsfelder
 
@@ -551,8 +544,8 @@ Werte werden abgelehnt. Zahlen sind JSON-Zahlen, Booleans nur `true`/`false`.
 
 | Objekt | Felder und Grenzen |
 | --- | --- |
-| Wurzel | `clubName`: 0..100 UTF-8-Bytes; `lobbyName`: 1..61 UTF-8-Bytes |
-| `fakeHost` | `accountName`, `carName`: je 1..61 UTF-8-Bytes |
+| Wurzel | `clubName` und `lobbyName` sind ab 0.2.137 schreibgeschützt |
+| `fakeHost` | `accountName` und `carName` sind ab 0.2.137 schreibgeschützt |
 | `race` | `mode`: `training`/`race`/`individual`; `format`: `laps`/`time`; `lapCount`: 1..1000; `durationSeconds`: 60..59940, volle Minuten; `startDelaySeconds`: 0..30; `yellowMinimumMs`/`yellowMaximumMs`: 1000..30000, Minimum ≤ Maximum; `startLights`: Boolean; `yellowRestartLights`: Boolean ab 0.2.133, Standard `false` |
 | `track` | `type`: `modules`/`free`; `name`: 1..61 UTF-8-Bytes; `minimumLapSeconds`: 0..3600; `targetsPerLap`: 1..32 bei freier Strecke (ab 0.2.76); bei Modulen `code`, `sectorParts` |
 | `driving` | `drive`: 0..1; `wear`: 0..5; `steering`: 0..2; `steeringAssist`: 0..4; `brakeAssist`: 0..3; `wall`: 0..3; `tireMultiplier`/`fuelMultiplier`: 0..100; `penalty`, `yellowHostOnly`, `boost`: Boolean |
