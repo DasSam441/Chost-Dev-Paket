@@ -3,7 +3,8 @@
 **Deutsch** · [English](README.en.md) · [Español](README.es.md) · [Italiano](README.it.md)
 
 Entwicklerdokumentation für den ESP32-C5. Der Anschluss verwendet
-**chost-timing v2**. Raumsteuerung ist ab Firmware **0.2.92**, die Umschaltung des ESP-Betriebsmodus ab **0.2.93** verfügbar.
+**chost-timing v2**. Referenzstand dieser Anleitung ist C-Host **0.2.163**.
+Die jeweiligen Mindestversionen stehen bei den Funktionen. Raumsteuerung ist ab Firmware **0.2.92**, die Umschaltung des ESP-Betriebsmodus ab **0.2.93** verfügbar.
 Ab **0.2.95** kann der ESP32 Ereignisse über einen verschlüsselten Live-Kanal
 direkt an die Zeitnahme senden. Ab **0.2.96** enthält jedes neue
 Abschlussergebnis eine Prüfsumme und Gerätesignatur. Ab **0.2.97** können
@@ -32,6 +33,30 @@ Zertifikatsverwaltung sind unter den folgenden Adressen erreichbar.
 - [Öffentlicher Prüfschlüssel](https://silentserver.eu/chost/api/v1/operators/key)
 - [Freigaben per Betreiberzertifikat](https://silentserver.eu:47890/chost/api/v1/operators/grant)
 - [Verwaltung der Betreiberzugänge](https://silentserver.eu/chost/operators/)
+
+## Gespeicherte Läufe vom C-Host lesen
+
+Seit Firmware **0.2.124** steht der authentifizierte Lesezugang zum lokalen
+Laufarchiv zur Verfügung. Prüfe in `GET /timing/v2/info` das Merkmal
+`run-archive-v1` und `archiveAvailable: true`. Der Archivzugang funktioniert
+auch im Standalone-Modus. `available` beschreibt die Live-Zeitnahme.
+
+Mit `connectArchive({sessionSeconds: 300})` fordert das Browsermodul eine
+zertifizierte Sitzung für das Laufarchiv an. Die Sitzung kann 60 bis 900
+Sekunden dauern. Das Betreiberbackend prüft den Benutzerzugriff auf das
+Gerät und beantragt die Freigabe mit `actor: "chost-archive-reader"` und
+ausschließlich `timing.read`. Der C-Host bestätigt in der Sitzung
+`permissions: ["archive.read"]`. Die Freigabe an einen konkreten Host und
+Browser erfolgt wie bei der zertifizierten Live-Verbindung. Ein am Host
+gesetztes Kennwort gilt auch hier.
+
+- `listArchive(cursor)` liefert bis zu 20 Läufe und `nextCursor`. Für die
+  erste Seite bleibt das Argument leer. `nextCursor: null` zeigt das Ende an.
+- `readArchive(runId, {signal})` liest den vollständigen Lauf über den
+  verschlüsselten Archivkanal und liefert `data`, die Originalbytes `bytes`
+  und `archiveId`. Das Modul prüft Geräte- und Laufkennung, Länge und
+  SHA-256-Prüfsumme. Nennt die Firmware `archive_busy`, kann die
+  Anwendung die Abfrage später wiederholen.
 
 ## Gelbe Flagge und Neustartampel
 
@@ -541,7 +566,7 @@ aktuelle `revision`; aktuelle Laufbefehle zusätzlich dessen `sessionId`.
 ```javascript
 let state = await host.acquire();
 state = await host.configure({race: {
-  mode: 'race', format: 'laps', lapCount: 15, startDelaySeconds: 5,
+  mode: 'race', format: 'laps', lapCount: 15,
   yellowMinimumMs: 1000, yellowMaximumMs: 3000
 }}, state.revision);
 state = await host.ready(true, state.revision, state.sessionId);
@@ -612,9 +637,11 @@ Werte werden abgelehnt. Zahlen sind JSON-Zahlen, Booleans nur `true`/`false`.
 | Wurzel | `clubName` und `lobbyName` sind ab 0.2.137 schreibgeschützt |
 | Wurzel | `externalLobbyName`: 0 bis 61 UTF-8-Bytes ab 0.2.138 |
 | `fakeHost` | `accountName` und `carName` sind ab 0.2.137 schreibgeschützt |
-| `race` | `mode`: `training`/`race`/`individual`; `format`: `laps`/`time`; `lapCount`: 1..1000; `durationSeconds`: 60..59940, volle Minuten; `startDelaySeconds`: 0..30; `yellowMinimumMs`/`yellowMaximumMs`: 1000..30000, Minimum ≤ Maximum; `startLights`: Boolean; `yellowRestartLights`: Boolean ab 0.2.133, Standard `false` |
-| `track` | `type`: `modules`/`free`; `name`: 1..61 UTF-8-Bytes; `minimumLapSeconds`: 0..3600; `targetsPerLap`: 1..32 bei freier Strecke (ab 0.2.76); bei Modulen `code`, `sectorParts` |
+| `race` | `mode`: `training`/`race`/`individual`; `format`: `laps`/`time`; `lapCount`: 1..1000; `durationSeconds`: 60..59940, volle Minuten; `yellowMinimumMs`/`yellowMaximumMs`: 1000..30000, Minimum ≤ Maximum; `startLights`: Boolean; `yellowRestartLights`: Boolean ab 0.2.133, Standard `false` |
+| `track` | `type`: `modules`/`free`; `name`: 1..61 UTF-8-Bytes; `minimumLapSeconds`: 0..3600; `targetsPerLap`: 1..32 bei freier Strecke (ab 0.2.76); `lapDistanceEnabled`: Boolean, Standard `false`; `lapDistanceTolerancePercent`: 1..99, Standard 15 (experimentell, ab 0.2.148); bei Modulen `code`, `sectorParts` |
 | `driving` | `drive`: 0..1; `wear`: 0..5; `steering`: 0..2; `steeringAssist`: 0..4; `brakeAssist`: 0..3; `wall`: 0..3; `tireMultiplier`/`fuelMultiplier`: 0..100; `penalty`, `yellowHostOnly`, `boost`: Boolean |
+
+Ältere Zeitnahmen dürfen `startDelaySeconds` weiter mitsenden. Das Feld hat keine Wirkung. Der API-Status gibt dafür und für `startRemainingMs` den Wert 0 zurück.
 
 Konfigurations-`sectorParts` sind eindeutige Teilpositionen **ab 1**, höchstens
 16, ohne das Start-Ziel-Modul. Positionsmeldungen und `snapshot.sectorParts`
@@ -642,7 +669,7 @@ Der Modus verwendet keine Hostfreigabe und keine Startampel. Die App beendet
 ihr eigenes Rennen und erhält ausschließlich ihr
 eigenes Ergebnis; andere Fahrer bleiben im Fahrbetrieb. Neue Fahrer können
 auch währenddessen beitreten. `startLights` wird in diesem Modus auf `false`
-normalisiert; Vorlauf und Gelbzeiten werden nicht angewendet.
+normalisiert; Gelbzeiten werden nicht angewendet.
 
 `director.individualStart` und `snapshot.individualStart` zeigen diesen Modus an.
 `driver-started` und `driver-finished` melden den Beginn und Abschluss je
@@ -729,9 +756,11 @@ und schließen.
 | `closeLobby()` | `{"action":"close"}` |
 
 Die Antwort enthält `open` und `hostReady`. Öffnen und Schließen belegen
-die Rennleitungssperre. Schließen trennt die Fahrer und einen aktiven
-Internetverbund wie der lokale C-Host-Knopf. Ein aktiver Lauf wird dabei
-abgeschlossen. Für die Startfreigabe im manuellen Rennmodus bleibt
+die Rennleitungssperre. Schließen trennt die Fahrer und schließt einen
+aktiven Lauf ab. Seit **0.2.149** bleibt der Internetraum bestehen.
+Die Host-Verbindung wird separat über die Raumaktion zum Verlassen beendet.
+Bis einschließlich 0.2.148 trennt der Lobbybefehl auch den Internetverbund.
+Für die Startfreigabe im manuellen Rennmodus bleibt
 `ready(true, revision, sessionId)` zuständig.
 
 ## Fahrzeugabfrage nach Carrera-Benutzer-ID ab 0.2.130
@@ -813,6 +842,29 @@ asynchrone Aufbau, zeigt der Status wieder `active: false` mit dem Grund in
 `room.message`. Gibt es auf dem beigetretenen Gerät keine lokale
 Carrera-Sitzung, ist `leaveRoom()` dort auch nach einer erneuten Anmeldung
 verfügbar.
+
+### NanoTimer-Lobby und Standalone
+
+NanoTimer lädt die öffentliche Raumliste separat aus seinem eigenen
+Verzeichnis. Das Öffnen der Lobbyansicht ändert den Raumzustand nicht. Bei
+einer verbundenen Sitzung mit Raumsteuerung fragt NanoTimer zuerst
+`roomStatus()` ab. Beim Hosten oder Beitreten öffnet NanoTimer bei Bedarf
+zuerst die lokale Carrera-Lobby mit `openLobby()`. Zum Verlassen des
+Internetraums verwendet es `leaveRoom()`.
+
+Im Standalone-Modus liefert `GET /timing/v2/info` HTTP 200 mit
+`roomControlAvailable: false` und `error: "mode_inactive"`. NanoTimer
+überspringt dann `roomStatus()`. Ein gesendeter Raum-RPC einer zertifizierten
+Controllersitzung liefert denselben Fehler mit `status: 409` innerhalb der
+verschlüsselten Antwort. Der äußere HTTP-Status ist 200. Die aktuelle
+zertifizierte Raumschnittstelle setzt **Externe Zeitnahme** voraus.
+`room/status` liefert den Verbindungszustand und den Status der lokalen Lobby.
+Lobbyname, Strecke, Rennformat und Setup sind keine Felder dieser Antwort.
+
+Seit **0.2.159** verarbeitet ein beitretender Host Einstellungen und
+Lobbyübersichten getrennt nach ihrem jeweiligen Aktualitätsstand. Zustände
+nach `createRoom()` und `joinRoom()` weiterhin über `roomStatus()` verfolgen.
+Die Einladung steht dem berechtigten Controller nach der Registrierung bereit.
 
 ## Ampel und Uhr
 
@@ -969,8 +1021,18 @@ Mindestzeitfilter zurückgewiesener Einträge. Pro Eintrag `index`,
 Alle drei Gleitkommawerte sind unveränderte Appwerte; Zeitangaben hier in
 **Sekunden**. Für `distanceRaw` ist keine physikalische Einheit zugesichert.
 `bytesHex` enthält exakt die 16 empfangenen Bytes des Rundeneintrags.
-`acceptedLapNumber` berücksichtigt den aktuellen Mindestzeitfilter. Diese
-Diagnoseseiten sind kein zweiter Rundenzähler und kein Änderungsarchiv:
+`acceptedLapNumber` berücksichtigt Mindestzeit und bei freien Strecken
+die experimentelle Mindestdistanz, sofern `track.lapDistanceEnabled` aktiv ist.
+`track.lapDistanceTolerancePercent` bleibt beim Ausschalten gespeichert.
+`provisional: true` bezeichnet einen Rundeneintrag, dessen Distanz noch gegen
+die gemeinsame Referenz geprüft wird. Eine verfrühte Überfahrt kann als
+`rejectionReason: "minimum_lap_distance"` erscheinen. Sie verschiebt den
+Messbeginn für die nächste gültige Runde nicht. App und C-Host können deshalb
+unterschiedliche Rundenzähler anzeigen. Bei einem Rundenrennen bleibt das
+Ziel in gewerteten Runden maßgeblich. NanoTimer erhält erst nach der
+Distanzprüfung die gewerteten Runden. Falls ein sehr kurzer Lauf zu wenig
+vergleichbare Messungen liefert, arbeitet die Wertung mit der Mindestzeit.
+Diese Diagnoseseiten sind kein zweiter Rundenzähler und kein Änderungsarchiv:
 zum Buchen weiterhin `crossing` und `lap-correction` verwenden. Die App kann
 Einträge ändern, entfernen oder ihre Liste neu übertragen; deshalb Seiten
 an `lapRevision` binden. Die vorhandene Grenze von 1024 Rundeneinträgen je

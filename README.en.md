@@ -19,14 +19,15 @@ The backend uses mutual TLS to request a grant, which is bound to the browser, E
 ## Read and control
 
 - **timing.read** reads the initial **snapshot()**, monotonic clock, driver and app versions, cars and received setup data, laps, penalties, sectors, last reported positions and start phases. Fields the Carrera app did not supply can be missing or null.
-- **race.control** also allows **acquire()**, **configure()**, **ready()** and **finish()**. With an idle lobby, configure race format, shared or individual starts, laps or duration, start light and delay, track name and mode, minimum lap time, target count, module code, sector points, driving aids, tire and fuel options, penalties and boost. Each change uses the current revision. Ready and finish also require the current race session ID.
+- **race.control** also allows **acquire()**, **configure()**, **ready()** and **finish()**. With an idle lobby, configure race format, shared or individual starts, laps or duration, start lights, track name and mode, minimum lap time, target count, module code, sector points, driving aids, tire and fuel options, penalties and boost. Each change uses the current revision. Ready and finish also require the current race session ID.
 - From 0.2.92, certified controllers can create, join and leave online rooms with `createRoom()`, `joinRoom(invitation)` and `leaveRoom()`. Use `roomStatus()` until a direct encrypted connection is confirmed. Timing data comes from the host that created the room. [Room API](README.md#gemeinsam-fahren).
 - From 0.2.93, `info.ipAddress` reports the current Wi-Fi IPv4 address. Certified controllers can change the ESP operating mode with `setOperatingMode(mode)`. Race formats remain in `configure({race: ...}, revision)`. [Operating mode](README.md#esp-betriebsmodus).
 - Wi-Fi, host password, audio preferences, Discord, device operation mode and firmware maintenance are configured locally.
 
 From **0.2.129**, callers with `race.control` can read and control the local
 Carrera lobby on the room leader with `lobbyStatus()`, `openLobby()`, and
-`closeLobby()`. Closing disconnects drivers and ends an active online room.
+`closeLobby()`. Closing disconnects local drivers and finishes an active run.
+From 0.2.149 it leaves the online room active. Use `leaveRoom()` for the room.
 Manual race release uses `ready()`. [Lobby API](README.md#lokale-carrera-lobby-ab-02129)
 
 From **0.2.133**, an individual start is released for each driver once their
@@ -37,6 +38,17 @@ From **0.2.130**, `vehicleCatalog(playerId)` lets a certified timing system
 read the reported cars of a connected Carrera account. The C-Host keeps no
 persistent vehicle catalog. `vehicleInstanceId` distinguishes individual
 cars, including cars of the same model. [Vehicle catalog API](README.md#fahrzeugabfrage-nach-carrera-benutzer-id-ab-02130)
+
+In Standalone, `info.roomControlAvailable` is false and the C-Host reports
+`mode_inactive`. NanoTimer checks the online room through `roomStatus()`
+in External Timing mode. [NanoTimer and Standalone](README.md#nanotimer-lobby-und-standalone)
+
+For stored runs, use `connectArchive()`, `listArchive()` and `readArchive()`
+with an authorized archive session. This works in Standalone, too.
+[Run archive API](README.md#gespeicherte-läufe-vom-c-host-lesen)
+
+On free tracks, optional experimental distance validation can affect which
+laps count from 0.2.148. [Track settings](README.md#konfigurationsfelder)
 
 ## Yellow flag and restart lights
 

@@ -164,9 +164,13 @@ export class ChostClient {
   this.generation=String(counter(this.generation)+1n);
   this.info=JSON.parse(await this.raw('info'));
   const controlAvailable=permissions.includes('race.control')&&(this.info.roomControlAvailable||this.info.operatingModeControlAvailable);
-  if(!this.info.available&&!controlAvailable)throw new ChostError({error:this.info.error??'host_unavailable'});
-  const wire=JSON.parse(await this.raw('challenge'));const signed=await verifyJws(wire.challenge,undefined,'chost-challenge+jwt');const challenge=signed.payload;
+  const archiveOnly=actor==='chost-archive-reader';
+  const archiveAvailable=archiveOnly&&this.info.archiveAvailable&&this.info.features?.includes('run-archive-v1');
+  if(archiveOnly&&!archiveAvailable)throw new ChostError({error:'archive_unavailable'});
+  if(!this.info.available&&!controlAvailable&&!archiveAvailable)throw new ChostError({error:this.info.error??'host_unavailable'});
+  const wire=JSON.parse(await this.raw(archiveOnly?'challenge?purpose=archive':'challenge'));const signed=await verifyJws(wire.challenge,undefined,'chost-challenge+jwt');const challenge=signed.payload;
   if(challenge.version!==2||await thumbprint(signed.key)!==challenge.deviceKeyId)throw Error('Ungültige Geräteidentität.');
+  if(archiveOnly&&(!/^[a-f0-9]{64}$/.test(challenge.nonce)||!challenge.nonce.startsWith('43484f53542d415243484956452d7631')))throw Error('Der ESP bestätigt den reinen Archivzugang nicht.');
   if(this.expectedDevice&&this.expectedDevice!==challenge.deviceKeyId)throw Error('Der Geräteschlüssel hat sich geändert. Bitte den ESP32 prüfen.');
   if(!this.expectedDevice){if(typeof this.approveDevice!=='function'||!await this.approveDevice({name:challenge.name,deviceId:challenge.deviceId,deviceKeyId:challenge.deviceKeyId}))throw Error('Gerät noch nicht bestätigt.');this.expectedDevice=challenge.deviceKeyId;}
   try{this.storage?.setItem(this.storageKey,JSON.stringify({clientId:this.clientId,generation:this.generation,deviceKeyId:this.expectedDevice}));}catch{}
@@ -178,11 +182,14 @@ export class ChostClient {
   if(grant.iss!==issuer||grant.aud!=='chost-timing-v2'||grant.deviceId!==challenge.deviceId||grant.deviceKeyId!==challenge.deviceKeyId||grant.bootId!==challenge.bootId||grant.nonce!==challenge.nonce||grant.origin!==this.origin||grant.challengeHash!==await hash(wire.challenge)||JSON.stringify(jwk(grant.browserKey))!==JSON.stringify(browserKey)||!/^[0-9a-f]{32}$/.test(grant.jti))throw Error('Freigabe gehört nicht zu dieser Verbindung.');
   const utc=Math.floor(Date.now()/1000);if(!Number.isSafeInteger(grant.iat)||!Number.isSafeInteger(grant.exp)||grant.exp<=grant.iat||grant.exp-grant.iat>60||grant.iat>utc+30||grant.exp<utc-30)throw Error('Freigabe abgelaufen.');
   if(!Array.isArray(grant.permissions)||!grant.permissions.includes('timing.read')||grant.permissions.some(p=>!['timing.read','race.control'].includes(p)))throw Error('Ungültige Berechtigungen.');
+  if(archiveOnly&&(grant.actor!==actor||grant.permissions.length!==1||!Number.isSafeInteger(grant.sessionSeconds)||grant.sessionSeconds>900))throw Error('Falsche Freigabe für den Archivzugang.');
   this.keys=await deriveKeys(ephemeral.privateKey,challenge.ephemeralKey,challenge.nonce,challenge.deviceId,challenge.bootId,issued.grant);this.id=grant.jti;this.permissions=grant.permissions;
   const plain={clientId:this.clientId,connectionGeneration:this.generation};if(this.info.authentication==='password'){if(typeof this.password!=='function')throw Error('Hostkennwort erforderlich.');plain.password=await this.password();}
   const proof=await encrypt(this.keys.request,this.id,0n,plain);delete plain.password;
   const reply=await decrypt(this.keys.response,this.id,0n,await this.raw('connect',JSON.stringify({grant:issued.grant,proof})));
-  if(reply.status!==200)throw new ChostError(reply);this.sequence=0n;this.pending=null;this.bootId=challenge.bootId;
+  if(reply.status!==200)throw new ChostError(reply);
+  if(archiveOnly&&JSON.stringify(reply.permissions)!=='["archive.read"]')throw Error('Der ESP hat keinen reinen Archivzugang bestätigt.');
+  this.sequence=0n;this.pending=null;this.bootId=challenge.bootId;
   this.deviceIdentity={deviceId:challenge.deviceId,publicKey:signed.key};
   this.reconnectOptions={permissions:[...permissions],sessionSeconds,actor};
   return {...reply,deviceKeyId:this.expectedDevice};
@@ -208,6 +215,90 @@ export class ChostClient {
     this.sequence=pending.sequence;this.pending=null;if(reply.status!==200)throw new ChostError(reply);return reply;
    }catch(error){if(!this.pending)throw error;last=error;if(error instanceof ChostError&&error.status!==503)break;await new Promise(resolve=>setTimeout(resolve,250*(attempt+1)));}
   }throw last;
+ }
+ connectArchive({sessionSeconds=300}={}){
+  if(!Number.isSafeInteger(sessionSeconds)||sessionSeconds<60||sessionSeconds>900)throw Error('Ungültige Laufzeit für den Archivzugang.');
+  return this.connect({permissions:['timing.read'],sessionSeconds,actor:'chost-archive-reader'});
+ }
+ async listArchive(cursor){
+  if(cursor!==undefined&&(typeof cursor!=='string'||cursor.length>512))throw Error('Ungültiger Archiv-Zeiger.');
+  const result=await this.request('archive-list',cursor===undefined?{}:{cursor});
+  if(result.deviceId!==this.deviceIdentity.deviceId||!Array.isArray(result.runs)||result.runs.length>20||
+   (result.nextCursor!==null&&(typeof result.nextCursor!=='string'||result.nextCursor.length>512))||
+   result.runs.some(row=>!hexId(row?.runId)||!hexId(row.archiveId)||!Number.isSafeInteger(row.endedAt)||
+    !Number.isSafeInteger(row.resultCount)||row.resultCount<0||(row.trackName!==null&&typeof row.trackName!=='string')))
+   throw Error('Ungültige Archivliste.');
+  return {runs:result.runs,nextCursor:result.nextCursor};
+ }
+ async readArchive(runId,{signal}={}){
+  if(!hexId(runId))throw Error('Ungültige Laufkennung.');
+  if(signal?.aborted)throw signal.reason;
+  const deviceId=this.deviceIdentity?.deviceId;
+  const {subscription,streamKey}=await this.request('archive-open',{runId});
+  const rawKey=unbase64url(streamKey);
+  if(unbase64url(subscription).length!==16||rawKey.length!==32)throw Error('Ungültiger Archivkanal.');
+  const key=await crypto.subtle.importKey('raw',rawKey,'AES-GCM',false,['encrypt','decrypt']);
+  rawKey.fill(0);
+  const proof=await encrypt(key,subscription,0n,{action:'open'},'archive-open');
+  const controller=new AbortController(),abort=()=>controller.abort();
+  signal?.addEventListener('abort',abort,{once:true});
+  if(signal?.aborted)abort();
+  const timed=async action=>{
+   const timer=setTimeout(abort,25000);
+   try{return await action();}finally{clearTimeout(timer);}
+  };
+  let reader;
+  try{
+   const response=await timed(()=>this.fetch(this.base+'archive',{
+    method:'POST',body:JSON.stringify({subscription,proof}),headers:{'Content-Type':'application/json'},
+    credentials:'omit',cache:'no-store',redirect:'error',signal:controller.signal,targetAddressSpace:'local'
+   }));
+   if(!response.ok){
+    let error;try{error=(await timed(()=>response.json())).error;}catch{}
+    throw new ChostError({error:error??'http_error',status:response.status});
+   }
+   if(response.headers.get('Content-Type')!=='application/x-chost-stream'||!response.body)throw Error('Ungültiger Archivkanal.');
+   reader=response.body.getReader();
+   const decoder=new TextDecoder('utf-8',{fatal:true}), chunks=[];
+   let buffer='',sequence=0n,meta,total=0;
+   for(;;){
+    const {done,value}=await timed(()=>reader.read());
+    if(done)throw Error('Der Archivabruf wurde unterbrochen.');
+    buffer+=decoder.decode(value,{stream:true});
+    let next;
+    while((next=buffer.indexOf('\n'))>=0){
+     if(next>8192)throw Error('Archivrahmen zu groß.');
+     const frame=await decrypt(key,subscription,++sequence,buffer.slice(0,next),'archive-data');
+     buffer=buffer.slice(next+1);
+     if(frame.kind==='start'){
+      if(meta||frame.runId!==runId||!hexId(frame.archiveId)||!/^[a-f0-9]{64}$/.test(frame.sha256))
+       throw Error('Der Archivkanal gehört zu einem anderen Lauf.');
+      meta=frame;
+     }else if(frame.kind==='data'){
+      if(!meta||typeof frame.data!=='string'||frame.data.length>2731)throw Error('Ungültige Archivdaten.');
+      const chunk=unbase64url(frame.data);
+      total+=chunk.length;
+      if(!chunk.length||chunk.length>2048||total>8*1024*1024)throw Error('Archivdaten zu groß.');
+      chunks.push(chunk);
+     }else if(frame.kind==='end'){
+      if(frame.status!==200)throw new ChostError(frame);
+      if(!meta||total!==frame.bytes||!total)throw Error('Unvollständige Archivdaten.');
+      const bytes=new Uint8Array(total);
+      let position=0;
+      for(const chunk of chunks){bytes.set(chunk,position);position+=chunk.length;}
+      const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),value=>value.toString(16).padStart(2,'0')).join('');
+      if(digest!==meta.sha256)throw Error('Die Archiv-Prüfsumme stimmt nicht.');
+      const data=JSON.parse(decoder.decode(bytes));
+      if(data.version!==1||data.runId!==runId||data.deviceId!==deviceId)throw Error('Der Archivlauf gehört zu einem anderen ESP.');
+      return {data,bytes,archiveId:meta.archiveId,sha256:digest};
+     }else throw Error('Unbekannter Archivrahmen.');
+    }
+    if(buffer.length>8192)throw Error('Archivrahmen zu groß.');
+   }
+  }finally{
+   if(reader)try{await reader.cancel();}catch{}
+   signal?.removeEventListener('abort',abort);
+  }
  }
  operatingMode(){return this.request('operating-mode',{action:'status'});}
  setOperatingMode(mode){return this.request('operating-mode',{action:'set',mode});}

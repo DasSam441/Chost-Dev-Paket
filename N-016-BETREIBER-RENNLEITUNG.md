@@ -212,7 +212,7 @@ Meldung trägt dieselbe Ereigniskennung und ist die Grundlage der Wertung.
 [Live-Kanal und Datenformat](https://github.com/DasSam441/Chost-Dev-Paket#schnelle-rundenanzeige-ab-0297).
 
 Rennleitung: Training/Runden-/Zeitrennen, Runden-/Zeitvorgaben, Startbereitschaft,
-Vorlauf, Ampelminimum/-maximum, Strecke, Mindestzeit, Sektoren und gemeinsame
+Ampelminimum/-maximum, Strecke, Mindestzeit, Sektoren und gemeinsame
 Fahreinstellungen. Der ESP validiert und bestätigt alles, verwaltet eine
 einzige schreibende Rennleitung, erkennt doppelte Befehle und Konflikte.
 Ab 0.2.137 werden `clubName`, `lobbyName` sowie `fakeHost.accountName` und
@@ -226,6 +226,19 @@ Namen aus.
 Lauf bleibt bei Verbindungsabbruch auf dem ESP aktiv. Lokale Eigentümerbedienung
 und Raumersteller-Vorgaben bleiben maßgeblich. WLAN, Kennwort und Firmware
 werden nicht ohne gesonderte Geräteverwaltungsrechte geöffnet.
+
+### Betriebsmodus, Online-Raum und Laufarchiv
+
+Die zertifizierte Steuerung der lokalen Carrera-Lobby sowie des Online-Raums
+setzt den Modus **Externe Zeitnahme** voraus. In Standalone ist
+`roomControlAvailable: false`. Seit 0.2.149 lässt das Schließen der lokalen
+Carrera-Lobby den Online-Raum bestehen. `room/leave` beendet die Verbindung
+dieses Hosts zum Online-Raum. [Raumschnittstelle](README.md#gemeinsam-fahren)
+
+Eine zertifizierte Sitzung für das Laufarchiv kann gespeicherte Läufe
+auch in Standalone auflisten und abrufen. Eine reine Archivfreigabe
+bestätigt `archive.read` und beschränkt die Sitzung auf Archivoperationen.
+[Archivschnittstelle](README.md#gespeicherte-läufe-vom-c-host-lesen)
 
 ## Gegenprüfung und verbleibender Serverabgleich
 

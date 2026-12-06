@@ -1,5 +1,24 @@
 # Prüfstand der Betreiberanbindung
 
+## C-Host 0.2.163 und NanoTimer-Kompatibilität
+
+Mit Firmware 0.2.163 liefen die 24 portablen Firmware-Testprogramme und
+143 Webtests. Die Installation und der eingebettete Selbsttest wurden auf
+dem Standard-ESP32-C5 mit 8 MB geprüft. Ein durchgeführtes Rennen über zwei
+physische Hosts ist damit nicht belegt.
+
+Im Standalone-Betrieb ist die Raumsteuerung per Betreiber-API deaktiviert.
+Der NanoTimer-Webplayer übersprang die Geräte-Raumabfrage in einem Test mit
+simuliertem Host. Die separate öffentliche Raumliste bleibt davon unabhängig.
+Der physische ESP32 bestätigte die Modusflags über `GET /timing/v2/info`.
+Für den verschlüsselten Raum-RPC in diesem Modus wurde die Fehlerantwort im
+Quellcode geprüft.
+
+Mit Firmware 0.2.149 wurden NanoTimer-Laufliste und Detailabruf mit verifizierter
+SHA-256-Prüfsumme am Standard-C5 mit 8 MB gegen den produktiven Archivdienst
+geprüft. Der Browsermodultest deckt den Archivabruf und die Ablehnung bei
+falscher Prüfsumme oder unvollständiger Übertragung ab.
+
 ## Gelbe Flagge über die externe Zeitnahme mit Firmware 0.2.139
 
 Der Browsermodultest prüft `control` mit `action: "yellow-flag"` für Setzen
