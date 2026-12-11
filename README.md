@@ -1,5 +1,7 @@
 # C-Host – externe Zeitnahme und Rennleitung
 
+[WebRTC für Browser im Heimnetz – geprüfter Teststand](WEBRTC.md)
+
 **Deutsch** · [English](README.en.md) · [Español](README.es.md) · [Italiano](README.it.md)
 
 Entwicklerdokumentation für den ESP32-C5. Der Anschluss verwendet

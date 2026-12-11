@@ -1,5 +1,19 @@
 # Prüfstand der Betreiberanbindung
 
+## NanoTimer auf dem iPad über WebRTC
+
+Am 11. Dezember 2026 mit einem ESP32-C5 und dem lokalen Testbuild auf Basis
+von 0.2.167 geprüft. Der NanoTimer-Webplayer auf dem iPad verband sich,
+trennte die Sitzung und verband sich direkt erneut. Der C-Host meldete
+nach dem Wiederaufbau einen geöffneten Datenkanal. Die Serverprotokolle
+bestätigten Offer, Answer und Timing-v2-Freigabe mit HTTP 200 für beide
+Versuche.
+
+Der lokale Fehlerfall mit unterbrochenem DTLS-Aufbau gab den Peer frei.
+Ein neuer Mac-WebKit-Versuch erhielt anschließend ein Answer und las
+`/timing/v2/info` über den direkten UDP-Kanal. Dieser Prüfstand ist ein
+lokaler Firmwaretest. [WebRTC-Protokoll](WEBRTC.md)
+
 ## C-Host 0.2.163 und NanoTimer-Kompatibilität
 
 Mit Firmware 0.2.163 liefen die 24 portablen Firmware-Testprogramme und
