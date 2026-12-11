@@ -1,7 +1,5 @@
 # Guía de integración de C-Host – Español
 
-[WebRTC para navegadores en la red local – versión probada](WEBRTC.md)
-
 ESP32-C5 con protocolo **chost-timing v2**. El canal en directo requiere el firmware **0.2.95**. [Instalador USB](https://silentserver.eu/chost/)
 
 Desde **0.2.110** es posible activar **Manufacturer Tags** en el ESP32.
