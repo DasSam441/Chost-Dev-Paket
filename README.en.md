@@ -1,5 +1,7 @@
 # C-Host developer guide – English
 
+[Link a C-Host to a timing provider and look up its current address over mTLS (German)](HOST-VERKNUEPFUNG.md)
+
 ESP32-C5 with **chost-timing v2**. Live push requires firmware **0.2.95**. [USB installer](https://silentserver.eu/chost/)
 
 From **0.2.110**, the optional **Manufacturer Tags** setting is off by default.

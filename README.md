@@ -2,6 +2,8 @@
 
 **Deutsch** · [English](README.en.md) · [Español](README.es.md) · [Italiano](README.it.md)
 
+[C-Host über ein Nutzerkonto verknüpfen und die aktuelle Adresse per mTLS abrufen](HOST-VERKNUEPFUNG.md)
+
 Entwicklerdokumentation für den ESP32-C5. Der Anschluss verwendet
 **chost-timing v2**. Referenzstand dieser Anleitung ist C-Host **0.2.163**.
 Die jeweiligen Mindestversionen stehen bei den Funktionen. Raumsteuerung ist ab Firmware **0.2.92**, die Umschaltung des ESP-Betriebsmodus ab **0.2.93** verfügbar.
