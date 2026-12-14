@@ -1,5 +1,9 @@
 # Prüfstand der Betreiberanbindung
 
+## Falscher Rennabschluss im RaceClub mit C-Host 0.2.168
+
+Ich habe den **falschen Rennabschluss im aktuell ausgelieferten RaceClub-Code mit den Daten aus dem Export reproduziert**. Beim Neustart merkt sich der RaceClub nur die IDs der Läufe, deren Daten er schon gesehen hat. Die verspäteten Runden des gerade geschlossenen Laufs rutschen durch diesen Filter. Beim Ergebnis prüft der RaceClub anschließend die **Konfigurationsrevision**, die bei zwei Läufen mit denselben Einstellungen gleich ist. So übernimmt er das alte Ergebnis, obwohl er bereits eine andere Sitzungs-ID für den neuen Lauf erhalten hat. Mit einem Filter auf diese neue ID blieb die Ansicht im Test korrekt auf „Warten“. [RaceClub-Code](https://carrera-hybrid-racing-club.de/_app/BzqtKEWP.js)
+
 ## C-Host 0.2.163 und NanoTimer-Kompatibilität
 
 Mit Firmware 0.2.163 liefen die 24 portablen Firmware-Testprogramme und
