@@ -1,11 +1,10 @@
 # N-016: Betreiberzertifikate und direkte ESP32-Rennleitung
 
-Stand: 15. November 2026. Serverbetrieb und echte Zertifikats-/C5-Gegenprüfung
-sind beidseitig bestätigt. Die direkte Anbieterzulassung folgt Servercommit
-`b7cbbe1`. Windows und C3 sind nicht Gegenstand dieses Auftrags. Die hier
-beschriebene Schnittstelle benötigt Firmware 0.2.60. Diese ist am 15. November
-2026 nach Übernahme von Client-PR 4 öffentlich für Erstinstallation und
-Aktualisierung veröffentlicht und vollständig zurückgeladen/geprüft worden.
+Referenz für den aktuellen Geräteanschluss ist C-Host **0.2.168**. Der
+zertifizierte Timing-v2-Anschluss ist seit Firmware **0.2.60** verfügbar.
+Serverbetrieb und echte Zertifikats-/C5-Gegenprüfung sind seit dem
+15. November 2026 beidseitig bestätigt. Die direkte Anbieterzulassung folgt
+Servercommit `b7cbbe1`. Die Angaben beziehen sich auf den ESP32-C5.
 
 Ab 0.2.129 bietet die zertifizierte Sitzung mit `race.control` auf dem
 eröffnenden Host zusätzlich `operation: "lobby"` mit `status`, `open`
@@ -172,6 +171,14 @@ oder lokalem Widerruf weiter. Keine sofortige Offline-Sperrwirkung versprechen.
 
 ## Lokaler verschlüsselter Kanal
 
+Seit Firmware 0.2.168 steht zusätzlich zum lokalen HTTP-Anschluss ein
+[IPv6-HTTPS-Anschluss auf Port 8443](README.md#direkter-https-zugriff-über-ipv6)
+bereit. Er spricht HTTP/1.1 und akzeptiert `GET` für `/timing/v2/info` und
+`/timing/v2/challenge`, `POST` für `/timing/v2/connect`, `/timing/v2/rpc`
+und `/timing/v2/stream` sowie die jeweiligen `OPTIONS`-Anfragen.
+Die v2-Freigabe, Geräteidentität und verschlüsselten Nutzlasten gelten über
+beide Transportwege. Die Archivpfade verwenden die lokale HTTP-Adresse.
+
 Der Browser erzeugt ein flüchtiges P-256-Schlüsselpaar über Web Crypto.
 Nach gültigem Grant leiten beide Endpunkte aus dem ECDH-Ergebnis getrennte
 AES-256-GCM-Schlüssel für Anfrage und Antwort ab. Concat KDF gemäß RFC 7518
@@ -227,6 +234,18 @@ Lauf bleibt bei Verbindungsabbruch auf dem ESP aktiv. Lokale Eigentümerbedienun
 und Raumersteller-Vorgaben bleiben maßgeblich. WLAN, Kennwort und Firmware
 werden nicht ohne gesonderte Geräteverwaltungsrechte geöffnet.
 
+### Kennungen für Steuerung und Messlauf
+
+`connect.sessionId` bezeichnet die verschlüsselte Verbindung.
+`director.sessionId` ist die Kennung für Rennleitungsbefehle.
+Die Messlauf-ID steht in `record.sessionId`, bereits in der Live-Meldung
+`race-state` mit `data.state: "loading"`. Runden und signierte Ergebnisse
+gehören zu dieser ID am bestätigten Gerät. `revision` gehört zur Konfiguration
+und kann bei zwei Läufen gleich sein. Nach einem Neustart der Lobby zuerst den
+neuen Messlauf aus der Live-Meldung bestätigen und verspätete Abschlüsse ihrem
+jeweiligen Messlauf zuordnen.
+[Alle Kennungen und Ablaufbeispiel](README.md#laufzuordnung-nach-einem-lobby-neustart)
+
 ### Betriebsmodus, Online-Raum und Laufarchiv
 
 Die zertifizierte Steuerung der lokalen Carrera-Lobby sowie des Online-Raums
@@ -235,9 +254,10 @@ setzt den Modus **Externe Zeitnahme** voraus. In Standalone ist
 Carrera-Lobby den Online-Raum bestehen. `room/leave` beendet die Verbindung
 dieses Hosts zum Online-Raum. [Raumschnittstelle](README.md#gemeinsam-fahren)
 
-Eine zertifizierte Sitzung für das Laufarchiv kann gespeicherte Läufe
-auch in Standalone auflisten und abrufen. Eine reine Archivfreigabe
-bestätigt `archive.read` und beschränkt die Sitzung auf Archivoperationen.
+Eine zertifizierte Sitzung für das Laufarchiv kann synchronisierte Läufe
+auch in Standalone auflisten und abrufen. In 0.2.168 holt der ESP diese Läufe
+aus dem NanoTimer-Archiv. Eine reine Archivfreigabe bestätigt `archive.read`
+und beschränkt die Sitzung auf Archivoperationen.
 [Archivschnittstelle](README.md#gespeicherte-läufe-vom-c-host-lesen)
 
 ## Gegenprüfung und verbleibender Serverabgleich

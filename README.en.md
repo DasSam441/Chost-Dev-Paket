@@ -18,13 +18,19 @@ existing timing address fields and by the Bluetooth timing loop. Check
 
 The backend uses mutual TLS to request a grant, which is bound to the browser, ESP32, site origin and permissions. The 60-second grant opens an encrypted local channel. Measurement data and commands travel directly between the ESP32 and the timing browser. [Grant endpoint](https://silentserver.eu:47890/chost/api/v1/operators/grant)
 
+On C-Host **0.2.168** and later, use the complete `timingUrl` from the linked
+host list for live timing over HTTPS. The browser connects to the C-Host on
+port 8443 in the same IPv6 subnet. Check `/timing/v2/info` for connectivity.
+Use the local IPv4 HTTP address for the device web interface and the run
+archive on 0.2.168. [Direct HTTPS connection](README.md#direkter-https-zugriff-über-ipv6)
+
 ## Read and control
 
 - **timing.read** reads the initial **snapshot()**, monotonic clock, driver and app versions, cars and received setup data, laps, penalties, sectors, last reported positions and start phases. Fields the Carrera app did not supply can be missing or null.
 - **race.control** also allows **acquire()**, **configure()**, **ready()** and **finish()**. With an idle lobby, configure race format, shared or individual starts, laps or duration, start lights, track name and mode, minimum lap time, target count, module code, sector points, driving aids, tire and fuel options, penalties and boost. Each change uses the current revision. Ready and finish also require the current race session ID.
 - From 0.2.92, certified controllers can create, join and leave online rooms with `createRoom()`, `joinRoom(invitation)` and `leaveRoom()`. Use `roomStatus()` until a direct encrypted connection is confirmed. Timing data comes from the host that created the room. [Room API](README.md#gemeinsam-fahren).
 - From 0.2.93, `info.ipAddress` reports the current Wi-Fi IPv4 address. Certified controllers can change the ESP operating mode with `setOperatingMode(mode)`. Race formats remain in `configure({race: ...}, revision)`. [Operating mode](README.md#esp-betriebsmodus).
-- Wi-Fi, host password, audio preferences, Discord, device operation mode and firmware maintenance are configured locally.
+- Wi-Fi, host password, audio preferences, Discord and firmware maintenance are configured locally.
 
 From **0.2.129**, callers with `race.control` can read and control the local
 Carrera lobby on the room leader with `lobbyStatus()`, `openLobby()`, and
@@ -46,11 +52,19 @@ In Standalone, `info.roomControlAvailable` is false and the C-Host reports
 in External Timing mode. [NanoTimer and Standalone](README.md#nanotimer-lobby-und-standalone)
 
 For stored runs, use `connectArchive()`, `listArchive()` and `readArchive()`
-with an authorized archive session. This works in Standalone, too.
+with an authorized archive session. This works in Standalone, too. The C-Host
+retrieves synchronized runs from the NanoTimer archive and needs internet
+access for that request.
 [Run archive API](README.md#gespeicherte-läufe-vom-c-host-lesen)
 
 On free tracks, optional experimental distance validation can affect which
 laps count from 0.2.148. [Track settings](README.md#konfigurationsfelder)
+
+After restarting a lobby, wait for the live `race-state` event with
+`data.state: "loading"` to identify the new run by `record.sessionId`.
+Apply delayed results only to the matching run. The controller's `sessionId`
+and configuration `revision` serve race control.
+[Run identity and delayed results](README.md#laufzuordnung-nach-einem-lobby-neustart)
 
 ## Yellow flag and restart lights
 

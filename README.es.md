@@ -18,13 +18,20 @@ generado por piloto y fabricante. Consulta `info.manufacturerTags`.
 
 El servidor de cronometraje usa TLS mutuo para solicitar una autorización vinculada al navegador, al ESP32, al origen del sitio y a los permisos. La autorización dura 60 segundos y permite establecer el canal local cifrado. Los datos y los comandos viajan directamente entre el ESP32 y el navegador. [Servicio de autorización](https://silentserver.eu:47890/chost/api/v1/operators/grant)
 
+A partir de C-Host **0.2.168**, usa la URL completa `timingUrl` de la lista
+de equipos vinculados para el cronometraje en directo por HTTPS. El navegador
+se conecta al C-Host en el puerto 8443 dentro de la misma subred IPv6.
+Comprueba `/timing/v2/info`. En 0.2.168, usa la dirección IPv4 local con HTTP
+para la interfaz del equipo y el archivo de carreras.
+[Conexión directa por HTTPS](README.md#direkter-https-zugriff-über-ipv6)
+
 ## Datos y dirección de carrera
 
 - **timing.read** permite leer **snapshot()**, el reloj monotónico, los datos de pilotos, las versiones de la aplicación, los coches, las configuraciones recibidas, las vueltas, las penalizaciones, los sectores, la última posición comunicada y las fases del semáforo. Los valores que no envía la aplicación pueden aparecer como ausentes o nulos.
 - **race.control** permite además **acquire()**, **configure()**, **ready()** y **finish()**. Con la sala en reposo se pueden cambiar el formato, la salida conjunta o individual, el número de vueltas o la duración, el semáforo, el tipo y nombre de la pista, el tiempo mínimo de vuelta, el número de objetivos, los módulos, los sectores, las ayudas de conducción, los neumáticos, el combustible, las penalizaciones y el impulso. Usa la revisión actual al modificar los ajustes. Para la salida y el final también se exige el identificador de la sesión.
 - Desde 0.2.92, una sesión certificada con permiso de control puede crear, unirse y salir de una sala con `createRoom()`, `joinRoom(invitation)` y `leaveRoom()`. Consulta `roomStatus()` hasta que se confirme la conexión cifrada directa. El cronometraje se conecta al host que creó la sala. [API de salas](README.md#gemeinsam-fahren).
 - Desde 0.2.93, `info.ipAddress` indica la dirección IPv4 de la red wifi. Las sesiones certificadas con permiso de control pueden cambiar el modo del ESP con `setOperatingMode(mode)`. El formato de carrera se configura con `configure({race: ...}, revision)`. [Modo del ESP](README.md#esp-betriebsmodus).
-- La red inalámbrica, la contraseña del equipo, el audio, Discord, el modo de funcionamiento y el firmware se configuran localmente.
+- La red inalámbrica, la contraseña del equipo, el audio, Discord y el firmware se configuran localmente.
 
 Desde **0.2.129**, una sesión con `race.control` puede consultar, abrir y cerrar
 la sala local de Carrera del host principal con `lobbyStatus()`, `openLobby()`
@@ -50,10 +57,17 @@ En modo autónomo, `info.roomControlAvailable` es falso y el C-Host indica
 
 Para consultar carreras guardadas, usa `connectArchive()`, `listArchive()` y
 `readArchive()` con una sesión autorizada de archivo. También funciona en
-modo autónomo. [API de archivo](README.md#gespeicherte-läufe-vom-c-host-lesen)
+modo autónomo. El C-Host necesita internet para recuperar las carreras
+sincronizadas del archivo NanoTimer. [API de archivo](README.md#gespeicherte-läufe-vom-c-host-lesen)
 
 Desde 0.2.148, la validación experimental de distancia en pistas libres puede
 afectar a qué vueltas cuentan. [Ajustes de pista](README.md#konfigurationsfelder)
+
+Al reiniciar la sala, espera el evento en directo `race-state` con
+`data.state: "loading"` para conocer el `record.sessionId` de la nueva carrera.
+Aplica cada resultado tardío solo a la carrera correspondiente. El
+`sessionId` de dirección de carrera y `revision` se usan para los comandos.
+[Identificadores y resultados tardíos](README.md#laufzuordnung-nach-einem-lobby-neustart)
 
 ## Bandera amarilla y semáforo de relanzamiento
 

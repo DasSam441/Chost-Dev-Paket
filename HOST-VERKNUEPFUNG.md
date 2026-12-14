@@ -59,7 +59,12 @@ Bei Erfolg liefert die API `schema`, `accessToken` und `expiresAt`. Der Anmeldes
 }
 ```
 
-`hostId` bleibt bei Adresswechseln stabil. `url` ist die lokale IPv4-Adresse als HTTP-Link oder `null`. `timingUrl` ist der bestätigte HTTPS-DNS-Link auf Port 8443 oder `null`. Dieser HTTPS-Link setzt IPv6-Konnektivität auf dem Gerät voraus, das ihn öffnet. Ist kein C-Host dem Nutzerkonto zugeordnet, ist `hosts` leer. Entfernte C-Hosts fallen beim nächsten Abruf aus der Liste.
+`hostId` bleibt bei Adresswechseln stabil. `url` ist die lokale IPv4-Adresse als HTTP-Link oder `null`. `timingUrl` ist der bestätigte HTTPS-DNS-Link auf Port 8443 oder `null`. Ist kein C-Host dem Nutzerkonto zugeordnet, ist `hosts` leer. Entfernte C-Hosts fallen beim nächsten Abruf aus der Liste.
+
+Der HTTPS-Link verbindet den Browser direkt mit dem C-Host für die Live-Zeitnahme.
+Er setzt eine funktionierende DNS-Auflösung und dasselbe IPv6-Netzpräfix voraus.
+Zum Prüfen des Geräteanschlusses dient `GET /timing/v2/info`. Die Geräteoberfläche
+erreichst du über `url`. [IPv6-HTTPS-Anschluss und Grenzen](README.md#direkter-https-zugriff-über-ipv6)
 
 Beispiel für einen Aufruf mit einem PKCS#12-fähigen curl. `request.json` enthält einen der oben beschriebenen JSON-Bodies.
 

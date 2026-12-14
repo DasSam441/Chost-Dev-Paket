@@ -4,6 +4,20 @@
 
 Ich habe den **falschen Rennabschluss im aktuell ausgelieferten RaceClub-Code mit den Daten aus dem Export reproduziert**. Beim Neustart merkt sich der RaceClub nur die IDs der Läufe, deren Daten er schon gesehen hat. Die verspäteten Runden des gerade geschlossenen Laufs rutschen durch diesen Filter. Beim Ergebnis prüft der RaceClub anschließend die **Konfigurationsrevision**, die bei zwei Läufen mit denselben Einstellungen gleich ist. So übernimmt er das alte Ergebnis, obwohl er bereits eine andere Sitzungs-ID für den neuen Lauf erhalten hat. Mit einem Filter auf diese neue ID blieb die Ansicht im Test korrekt auf „Warten“. [RaceClub-Code](https://carrera-hybrid-racing-club.de/_app/BzqtKEWP.js)
 
+[Kennungen und Zuordnung nach „Nochmal fahren“](README.md#laufzuordnung-nach-einem-lobby-neustart)
+
+## Direkte IPv6-HTTPS-Zeitnahme mit C-Host 0.2.168
+
+Auf einem Standard-ESP32-C5 mit 8 MB wurden die Installation und die
+Wiederverwendung des vorhandenen HTTPS-Zertifikats geprüft. Der Geräteanschluss
+antwortete mit gültiger Zertifikatsprüfung und HTTP 200 auf `info` und
+`challenge`. Die Browser-Vorabfrage für `connect` lieferte HTTP 204. NanoTimer
+zeigte auf dem iPad im Testrennen „Rennen läuft“ aus dem authentifizierten
+`director`-Abruf. Mit 0.2.168 liefen 25 Firmware-Kerntests und 147
+Firmware-Webtests erfolgreich. Der RaceClub-Befund oben stammt aus einer
+separaten Reproduktion mit exportierten Ereignissen.
+[Verbindung und Grenzen](README.md#direkter-https-zugriff-über-ipv6)
+
 ## C-Host 0.2.163 und NanoTimer-Kompatibilität
 
 Mit Firmware 0.2.163 liefen die 24 portablen Firmware-Testprogramme und

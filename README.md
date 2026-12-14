@@ -5,7 +5,7 @@
 [C-Host-Adressen des angemeldeten SilentServer-Nutzers per mTLS abrufen](HOST-VERKNUEPFUNG.md)
 
 Entwicklerdokumentation für den ESP32-C5. Der Anschluss verwendet
-**chost-timing v2**. Referenzstand dieser Anleitung ist C-Host **0.2.163**.
+**chost-timing v2**. Referenzstand dieser Anleitung ist C-Host **0.2.168**.
 Die jeweiligen Mindestversionen stehen bei den Funktionen. Raumsteuerung ist ab Firmware **0.2.92**, die Umschaltung des ESP-Betriebsmodus ab **0.2.93** verfügbar.
 Ab **0.2.95** kann der ESP32 Ereignisse über einen verschlüsselten Live-Kanal
 direkt an die Zeitnahme senden. Ab **0.2.96** enthält jedes neue
@@ -38,10 +38,18 @@ Zertifikatsverwaltung sind unter den folgenden Adressen erreichbar.
 
 ## Gespeicherte Läufe vom C-Host lesen
 
-Seit Firmware **0.2.124** steht der authentifizierte Lesezugang zum lokalen
-Laufarchiv zur Verfügung. Prüfe in `GET /timing/v2/info` das Merkmal
+Seit Firmware **0.2.124** steht der authentifizierte Archivzugang über den
+C-Host zur Verfügung. In 0.2.168 liest der ESP dafür die bereits synchronisierten
+Läufe seines Geräts aus dem NanoTimer-Archiv auf SilentServer. Der Browser
+verwendet den verschlüsselten Kanal zum ESP. Der Abruf erfordert, dass der
+ESP das Archiv online erreicht. Für noch lokal gespeicherte Läufe steht
+der [geschützte Dateiexport](#geschützte-laufdateien) zur Verfügung.
+Prüfe in `GET /timing/v2/info` das Merkmal
 `run-archive-v1` und `archiveAvailable: true`. Der Archivzugang funktioniert
 auch im Standalone-Modus. `available` beschreibt die Live-Zeitnahme.
+Nutze dafür bei Firmware 0.2.168 die lokale IPv4-HTTP-Adresse. Der
+[HTTPS-Anschluss auf Port 8443](#direkter-https-zugriff-über-ipv6) bedient die
+Live-Zeitnahme. Im Info-Ergebnis können die Archivmerkmale auch dort erscheinen.
 
 Mit `connectArchive({sessionSeconds: 300})` fordert das Browsermodul eine
 zertifizierte Sitzung für das Laufarchiv an. Die Sitzung kann 60 bis 900
@@ -58,7 +66,9 @@ gesetztes Kennwort gilt auch hier.
   verschlüsselten Archivkanal und liefert `data`, die Originalbytes `bytes`
   und `archiveId`. Das Modul prüft Geräte- und Laufkennung, Länge und
   SHA-256-Prüfsumme. Nennt die Firmware `archive_busy`, kann die
-  Anwendung die Abfrage später wiederholen.
+  Anwendung die Abfrage später wiederholen. `archive_offline` bezeichnet
+  ein aus Sicht des ESP unerreichbares Archiv. `archive_rate_limited`
+  verlangt eine Pause vor dem nächsten Versuch.
 
 ## Gelbe Flagge und Neustartampel
 
@@ -205,8 +215,9 @@ beschriebenen Integrationsprüfbetreibers, kein normaler Verwaltungsschritt.
 ### Verbindung am Standort
 
 1. ESP32 und Carrera-Handys bleiben im Haus-WLAN. Der Benutzer wählt am ESP
-   den Betriebsmodus **Externe Zeitnahme** und in der Zeitnahme die lokale
-   Hostadresse, beispielsweise `http://chost-beispiel.local`.
+   den Betriebsmodus **Externe Zeitnahme**. In der Zeitnahme trägt er
+   die lokale Hostadresse ein, etwa `http://chost-beispiel.local`, oder
+   verwendet den [IPv6-HTTPS-Link](#direkter-https-zugriff-über-ipv6) des Hosts.
 2. Die über HTTPS geladene Zeitnahme prüft die signierte Geräteanfrage und
    vergleicht den bestätigten Geräteschlüssel.
 3. Ihr Backend prüft Benutzersitzung, Anfrageschutz und Rennleitungsrolle.
@@ -227,6 +238,53 @@ Neue Sitzungen benötigen Internet für die Betreiberfreigabe. Eine bestehende
 lokale Sitzung kann ohne den Dienst weiterlaufen. Der Abbruch oder das Neuladen
 der Webseite beendet kein Rennen. Bei gemeinsamem Fahren verbindet sich die
 Zeitnahme mit dem raumerstellenden Host. Standalone und MRC haben andere Ausgaben.
+
+### Direkter HTTPS-Zugriff über IPv6
+
+Seit Firmware **0.2.168** ist die zertifizierte Live-Zeitnahme zusätzlich über
+HTTPS erreichbar. Verwende den bestätigten `timingUrl` aus der
+[Hostliste](HOST-VERKNUEPFUNG.md) als vollständige Basis-URL für
+`new ChostClient({host: timingUrl, …})`, einschließlich `https://` und Port
+`8443`. Der DNS-Name unter `chosts.silentserver.eu` kodiert die globale
+WLAN-IPv6 des ESP in acht vierstelligen Hexgruppen mit Bindestrichen. Der
+Name ist durch das auf dem ESP bereitgestellte Wildcard-Zertifikat abgedeckt.
+Bei einem Adresswechsel die Hostliste neu abrufen. Für die dauerhafte
+Hostzuordnung eignet sich `hostId`.
+
+SilentServer liefert den Namen und das Zertifikat. Messdaten und Steuerbefehle
+laufen direkt zwischen Browser und ESP. Der C-Host akzeptiert HTTPS-Verbindungen
+vom selben IPv6-Netzpräfix (/64). Der Client braucht eine nutzbare IPv6-Adresse
+und DNS-Auflösung im Heimnetz. Manche lokale Resolver lassen für den
+öffentlichen Namen Antworten aus dem eigenen Netzpräfix weg. Wenn der Browser
+den Namen nicht auflöst, lassen sich die `AAAA`- und `HTTPS`-Antworten des
+lokalen Resolvers und des öffentlichen DNS vergleichen. Manche Resolver
+liefern eine der Antworten, die andere kann fehlen. Ein ausgegebener
+Link bestätigt den Geräte-Check-in und die Bereitschaft des HTTPS-Anschlusses.
+Ob der Browser den Host erreicht, zeigt erst die Anfrage an das Gerät.
+
+- Zum Testen `/timing/v2/info` im Browser an die URL anhängen. HTTP 200 mit
+  Geräte-JSON bestätigt DNS, IPv6 und TLS. `available` und die
+  Verfügbarkeitsflags im JSON prüfen, bevor die zertifizierte Sitzung beginnt.
+- Die Startseite `/` antwortet auf Port 8443 leer mit HTTP 400. Die
+  Geräteoberfläche und der [Laufarchivabruf](#gespeicherte-läufe-vom-c-host-lesen)
+  verwenden bei dieser Firmware die lokale HTTP-Adresse.
+- Der C5 bedient höchstens zwei gleichzeitige HTTPS-Verbindungen. Ein offener
+  Ereignisstream belegt eine davon. Verwende einen Stream pro Rennansicht
+  und schließe ihn beim Verlassen der Ansicht.
+- Das Referenzmodul setzt auf ESP-Anfragen `targetAddressSpace: 'local'`.
+  Falls ein Browser die global adressierte HTTPS-Verbindung dadurch abweist,
+  übergib für diesen Host eine `fetch`-Funktion ohne diese Vorgabe. Für die
+  lokale HTTP-Adresse behält das Modul sein bisheriges Verhalten.
+
+```javascript
+const timingOrigin = new URL(timingUrl).origin;
+const fetchTiming = (url, options) => {
+  const request = {...options};
+  if (new URL(url).origin === timingOrigin) delete request.targetAddressSpace;
+  return fetch(url, request);
+};
+// fetch: fetchTiming zusätzlich zu host, issueGrant und approveDevice setzen.
+```
 
 ## Schutz und Grenzen
 
@@ -311,7 +369,7 @@ await host.followEvents({
   onSnapshot: applySnapshot,
   onLapPreview: ({id, record}) => showPendingLap(id, record),
   onBatch: batch => {
-    for (const event of batch.events) applyRecordOnce(event.source, event.record);
+    for (const event of batch.events) applyRecordOnce(batch.bootId, event);
     if (batch.positions) replaceCurrentPositions(batch.positions);
   },
   onGap: gap => reportTimingGap(gap.reason, gap.durableRecovered)
@@ -320,7 +378,8 @@ await host.followEvents({
 ```
 
 Die Anzeigen-, Dialog- und Buchungsfunktionen im Beispiel stellt der Betreiber
-selbst bereit. Ein vorher geprüfter `deviceKeyId` kann den Bestätigungsdialog
+selbst bereit. `applyRecordOnce` prüft die [Laufzuordnung](#laufzuordnung-nach-einem-lobby-neustart)
+vor Änderungen an der laufenden Ansicht. Ein vorher geprüfter `deviceKeyId` kann den Bestätigungsdialog
 ersetzen. Transportwiederholungen erfolgen mit exakt derselben Anfrage über
 `retryPending()`. Keine neue Sequenz senden, solange die vorige unbestätigt ist.
 Nach Neuaufbau zuerst den ESP-Zustand lesen. Einen bereits ausgelösten Bedienbefehl nur nach Abgleich des Zustands erneut senden.
@@ -338,7 +397,10 @@ Zertifikatsdienst ist das Beispiel kein fertiger Betreiberanschluss.
 | `GET /timing/v2/challenge` | Signierte einmalige Geräteanfrage |
 | `POST /timing/v2/connect` | JSON mit `grant` und verschlüsseltem `proof` |
 | `POST /timing/v2/rpc` | Verschlüsselter Körper, `Content-Type: application/jose` |
-| `OPTIONS /timing/v2/*` | Browser-Vorabfrage, keine Datenfreigabe |
+| `POST /timing/v2/stream` | Verschlüsselter Live-Kanal nach `subscribe` |
+| `GET /timing/v2/challenge?purpose=archive` | Einmalige Geräteanfrage für einen Archiv-Grant, über IPv4-HTTP |
+| `POST /timing/v2/archive` | Verschlüsselter Archivtransfer nach `archive-open`, über IPv4-HTTP |
+| `OPTIONS` auf einem unterstützten Pfad | Browser-Vorabfrage ohne Datenfreigabe |
 
 Keine Kennwörter/Grants in URLs oder Cookies. `Origin` muss dem zugelassenen
 HTTPS-Ursprung entsprechen. Antworten werden nicht zwischengespeichert.
@@ -385,10 +447,64 @@ Die Antwort enthält `protocol:"chost-timing"`, `version:2`, `status`, `bootId`,
 HTTP-Antwort hat 200; der innere `status` bezeichnet den Anwendungsstatus.
 Unverschlüsselte Transportfehler enthalten nur Fehlerkennung und Status.
 
-Die Browser-`clientId` ist eine zufällige Zeichenfolge; eine Carrera-`clientId`
-ist eine lokale Zahl. Die Aufbau-`sessionId` bezeichnet den Kanal, die
-Rennleitungs-`sessionId` die Renninstanz, die historische `sessionId` den Messlauf.
-Diese Kennungen nicht verwechseln oder aus Namen ableiten.
+Die Browser-`clientId` ist eine zufällige Zeichenfolge. Eine Carrera-`clientId`
+ist eine lokale Zahl.
+
+## Laufzuordnung nach einem Lobby-Neustart
+
+| Kennung | Herkunft und Verwendung |
+| --- | --- |
+| `raceId` der Zeitnahme | Die Anwendung erzeugt ihre eigene Kennung für den Eintrag in ihrer Oberfläche oder Datenbank, etwa die UUID im RaceClub. Sie speichert die Zuordnung zum bestätigten C-Host-Messlauf bei sich. |
+| `sessionId` aus `POST /timing/v2/connect` | Kennung der verschlüsselten Verbindung. Sie entspricht der `jti` des Grants und wird als `kid` im RPC-Kanal verwendet. |
+| `sessionId` aus `director` bzw. `state()`, `acquire()` und `ready()` | Rennleitungskennung aus interner Bootnummer und Rennzähler, etwa `19af-7`. Sie gehört zusammen mit `expectedRevision` zu `ready`, `finish` und der Gelben Flagge. |
+| `revision` aus der Rennleitung | Fingerabdruck der Konfiguration. Zwei Läufe mit gleichen Einstellungen können dieselbe Revision haben. |
+| `record.sessionId` aus dem Ereigniskanal | Vom C-Host beim Laden des Laufs erzeugte Messlauf-ID mit 32 Hexzeichen. Sie steht bereits in der äußeren Meldung `type: "race-state"` mit `data.state: "loading"` und später in den dauerhaften Runden- und Ergebnisrecords. In `history` und `recover` steht der Record direkt in der Ereignisliste. |
+| `bootId` der Timing-v2-Schnittstelle | Kennung des ESP-Starts, die unter anderem im Snapshot, in Ereignisseiten und im signierten Ergebnisnachweis steht. Sie begrenzt die Gültigkeit des Live-Cursors. Die interne Bootnummer der Rennleitung hat ein eigenes Format. |
+| `runId` und `archiveId` der Archivschnittstelle | `runId` adressiert den gespeicherten Lauf in `readArchive(runId)`. Beim normalen, auf demselben C-Host aufgezeichneten Lauf stammen `runId` und `record.sessionId` aus derselben Lauf-UUID ohne Bindestriche. `archiveId` bezeichnet den zugehörigen Archiveintrag und kommt aus dem Archiv. |
+
+Firmware 0.2.168 liefert keine direkte Zuordnung von der Rennleitungskennung
+zur Messlauf-ID. Auch `snapshot.sessionId` kann unmittelbar nach dem Start
+noch zum alten Lauf gehören. Der Snapshot übernimmt diese ID aus dem Stand
+des dauerhaften Journals.
+
+1. Bei **Nochmal fahren** die bereits bestätigte Messlauf-ID des alten Laufs
+   festhalten, falls sie bekannt ist. Die aktuelle Ergebnisansicht auf
+   **Warten** setzen. Beim Schließen der lokalen Lobby bzw. bei `finish()`
+   weiter die Rennleitungskennung aus `state()` für den Steuerungsablauf nutzen.
+2. Nach dem Schließen bzw. Beenden und vor dem nächsten Start einen aktuellen
+   Snapshot für den Ausgangscursor nehmen. Bei einer laufenden Subscription
+   kann die Anwendung stattdessen ihren Live-Cursor an diesem Übergang als
+   Ausgangspunkt festhalten. Den Stream vor dem Start lesen.
+3. Den neuen Messlauf an einer danach beobachteten Live-Meldung mit
+   `event.source === "live"`, `record.type === "race-state"` und
+   `record.data.state === "loading"` erkennen. Auch `"running"` kann ihn
+   bestätigen, wenn die Meldung eindeutig zum neuen Start gehört. Die ID
+   muss 32 Hexzeichen haben und sich von der bekannten alten Messlauf-ID
+   unterscheiden. Mit dem bestätigten Gerät und `batch.bootId` speichern.
+   `host-ready` und eine neue Lobby allein bestätigen keine neue Messlauf-ID.
+   So lässt sich auch ein neuer Lauf verfolgen, den die Carrera-App in
+   derselben Lobby startet.
+4. Eine Runde oder einen Abschluss für die aktuelle Ansicht nur anwenden,
+   wenn sie zu diesem Gerät, Boot und dieser Messlauf-ID gehören. Andere
+   Records können dem passenden früheren Lauf zugeordnet werden. Solange
+   die neue ID fehlt, bleibt die Ansicht auf **Warten**. Ein frisch
+   empfangenes Ergebnis oder eine höhere Sequenz allein genügt nicht.
+   Bei Abschlüssen `type: "session"` und äußerem `state: "finished"`
+   prüfen. Bei direkter Abfrage prüft `host.verifyResult(record, {bootId})`
+   die Signatur und die erwartete Bootkennung. Die höchste gültig signierte
+   Sequenz **innerhalb desselben Messlaufs** gewinnt. [Ergebnisprüfung](#signierte-abschlussergebnisse-ab-0296)
+5. Bei einer Wiederverbindung mit demselben Boot den bestätigten Messlauf und
+   Cursor beibehalten. Bei einem neuen Boot die aktuelle Zuordnung neu
+   bestätigen. Ist die Startmeldung durch eine Lücke verloren gegangen,
+   bleibt die Ansicht auf **Warten**, bis ein neuer Live-Zustand den Lauf
+   eindeutig bestätigt. Nachgelieferte Endergebnisse dürfen weiterhin in die
+   Historie.
+
+Beispiel mit verkürzten IDs. Die Zeitnahme zeigt nach **Nochmal fahren**
+zunächst **Warten**. `race-state/loading` meldet Messlauf B. Danach kommt
+`session/finished` für A mit Sequenz 18. Dieser Abschluss aktualisiert nur
+die Historie von A. Erst `session/finished` für B mit Sequenz 19 und gültiger
+Signatur beendet die aktuelle Anzeige.
 
 ## Lesen, Live-Daten und Wiederaufnahme
 
