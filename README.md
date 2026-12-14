@@ -2,7 +2,7 @@
 
 **Deutsch** · [English](README.en.md) · [Español](README.es.md) · [Italiano](README.it.md)
 
-[C-Host über ein Nutzerkonto verknüpfen und die aktuelle Adresse per mTLS abrufen](HOST-VERKNUEPFUNG.md)
+[C-Host-Adressen des angemeldeten SilentServer-Nutzers per mTLS abrufen](HOST-VERKNUEPFUNG.md)
 
 Entwicklerdokumentation für den ESP32-C5. Der Anschluss verwendet
 **chost-timing v2**. Referenzstand dieser Anleitung ist C-Host **0.2.163**.
