@@ -1,6 +1,6 @@
 # N-016: Betreiberzertifikate und direkte ESP32-Rennleitung
 
-Referenz für den aktuellen Geräteanschluss ist C-Host **0.2.168**. Der
+Geprüfter Geräteanschluss ist C-Host **0.2.171**. Der
 zertifizierte Timing-v2-Anschluss ist seit Firmware **0.2.60** verfügbar.
 Serverbetrieb und echte Zertifikats-/C5-Gegenprüfung sind seit dem
 15. November 2026 beidseitig bestätigt. Die direkte Anbieterzulassung folgt
@@ -29,6 +29,32 @@ Der eröffnende Host prüft `race.control`, die Rennleitungssperre,
 Befehl erfordert eine laufende Rennuhr. Beim Aufheben kann `restartLights`
 die gespeicherte Ampelvorgabe für diesen Aufruf überschreiben. Der Zustand
 steht in der Rennleitungsantwort und im Ereignis `yellow-flag`.
+
+## Externe Zeitnahme mit 0.2.171
+
+Pro Gerät darf dieselbe Zeitnahme nur eine Live-Sitzung und einen
+Ereignisstrom betreiben. Mehrere Ansichten teilen sich diese Verbindung.
+Die Rennleitung nutzt dieselbe Sitzung. Die Zahl der verfügbaren
+Leseplätze ist keine Aufforderung, pro Ansicht eine Verbindung zu öffnen.
+Bei `busy` und beim Wiederholen bleibt die Sitzung bestehen.
+
+- `lobby` liefert `open`, `hostReady` und `busy`. Bei `503 busy` darf
+  die Zeitnahme `open` mit neuer Sequenz und Wartezeit erneut anfordern.
+  Eine ausstehende Antwort wird mit demselben verschlüsselten Rahmen
+  geklärt. `close` und das Zurücknehmen einer Freigabe bleiben möglich.
+- `director` meldet `lobbyOpen`, `canReady` und `canRestart`.
+  `GET /timing/v2/info` enthält das Merkmal `session-restart-v1`.
+  `control` mit `action: "restart"` erfordert `race.control`, eine
+  reservierte Rennleitung und die `expectedRevision` und `sessionId`
+  des angezeigten Laufs. Bei `503 busy` bleibt der bisherige Lauf aktiv.
+  Bei `race_changed`, `race_not_running` oder `configuration_changed`
+  ist die Anzeige neu zu laden. Der alte Befehl darf keinen Folgelauf treffen.
+- Erfolg bestätigt `lobbyOpen: true` und `endedSessionId`, die
+  Messlauf-ID des bisherigen Versuchs. `race-state` trägt in `data.reason`
+  den Wert `session_restarted`. Ergebnisse bleiben gespeichert und werden
+  synchronisiert. Die Fahrer treten der weiterhin offenen Lobby erneut bei.
+
+[Implementierung und Beispiele](https://github.com/DasSam441/Chost-Dev-Paket#neu-in-02171)
 
 ## Zuständigkeiten und Datenweg
 
@@ -172,7 +198,7 @@ oder lokalem Widerruf weiter. Keine sofortige Offline-Sperrwirkung versprechen.
 ## Lokaler verschlüsselter Kanal
 
 Seit Firmware 0.2.168 steht zusätzlich zum lokalen HTTP-Anschluss ein
-[IPv6-HTTPS-Anschluss auf Port 8443](README.md#direkter-https-zugriff-über-ipv6)
+[IPv6-HTTPS-Anschluss auf Port 8443](https://github.com/DasSam441/Chost-Dev-Paket#direkter-https-zugriff-über-ipv6)
 bereit. Er spricht HTTP/1.1 und akzeptiert `GET` für `/timing/v2/info` und
 `/timing/v2/challenge`, `POST` für `/timing/v2/connect`, `/timing/v2/rpc`
 und `/timing/v2/stream` sowie die jeweiligen `OPTIONS`-Anfragen.
@@ -244,7 +270,7 @@ gehören zu dieser ID am bestätigten Gerät. `revision` gehört zur Konfigurati
 und kann bei zwei Läufen gleich sein. Nach einem Neustart der Lobby zuerst den
 neuen Messlauf aus der Live-Meldung bestätigen und verspätete Abschlüsse ihrem
 jeweiligen Messlauf zuordnen.
-[Alle Kennungen und Ablaufbeispiel](README.md#laufzuordnung-nach-einem-lobby-neustart)
+[Alle Kennungen und Ablaufbeispiel](https://github.com/DasSam441/Chost-Dev-Paket#laufzuordnung-nach-einem-lobby-neustart)
 
 ### Betriebsmodus, Online-Raum und Laufarchiv
 
@@ -252,13 +278,13 @@ Die zertifizierte Steuerung der lokalen Carrera-Lobby sowie des Online-Raums
 setzt den Modus **Externe Zeitnahme** voraus. In Standalone ist
 `roomControlAvailable: false`. Seit 0.2.149 lässt das Schließen der lokalen
 Carrera-Lobby den Online-Raum bestehen. `room/leave` beendet die Verbindung
-dieses Hosts zum Online-Raum. [Raumschnittstelle](README.md#gemeinsam-fahren)
+dieses Hosts zum Online-Raum. [Raumschnittstelle](https://github.com/DasSam441/Chost-Dev-Paket#gemeinsam-fahren)
 
 Eine zertifizierte Sitzung für das Laufarchiv kann synchronisierte Läufe
-auch in Standalone auflisten und abrufen. In 0.2.168 holt der ESP diese Läufe
+auch in Standalone auflisten und abrufen. In 0.2.171 holt der ESP diese Läufe
 aus dem NanoTimer-Archiv. Eine reine Archivfreigabe bestätigt `archive.read`
 und beschränkt die Sitzung auf Archivoperationen.
-[Archivschnittstelle](README.md#gespeicherte-läufe-vom-c-host-lesen)
+[Archivschnittstelle](https://github.com/DasSam441/Chost-Dev-Paket#gespeicherte-läufe-vom-c-host-lesen)
 
 ## Gegenprüfung und verbleibender Serverabgleich
 

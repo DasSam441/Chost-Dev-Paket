@@ -1,5 +1,27 @@
 # C-Host developer guide – English
 
+## New in 0.2.171
+
+**Use one live connection per C-Host for your timing application.**
+Share one `ChostClient` across views. Call `connect()` once, share its
+pending promise, and run `followEvents()` once. If several tabs are open,
+let one tab own the connection. Send race control commands through the
+same client. Do not start a second event stream or polling loop.
+`followEvents()` handles reconnection. When leaving, abort the stream
+and await its completion before starting another. `release()` only
+releases control. `connectArchive()` replaces the client’s live session.
+
+Keep the connection during `busy` and between runs. Disable opening while
+`(await host.lobbyStatus()).busy` is true. Read `await host.state()` again before
+enabling start or repeat. Check `lobbyOpen`, `canReady`, `hostReady` and
+`canRestart`. Allow withdrawal of an existing start authorization.
+Only `openLobbyWhenReady()` retries opening automatically. Do not
+replay start or repeat on a later race. The host prioritizes signed
+results and transfers runs to NanoTimer in the background.
+[Browser module](chost-client.mjs) · [C5 test report](PRUEFSTAND.md)
+
+The local `/kiosk` view shows speed, lap count, best lap and battery for museum stations. It needs no additional timing session.
+
 [Look up the signed-in user’s C-Host addresses over mTLS (German)](HOST-VERKNUEPFUNG.md)
 
 ESP32-C5 with **chost-timing v2**. Live push requires firmware **0.2.95**. [USB installer](https://silentserver.eu/chost/)
@@ -22,7 +44,7 @@ On C-Host **0.2.168** and later, use the complete `timingUrl` from the linked
 host list for live timing over HTTPS. The browser connects to the C-Host on
 port 8443 in the same IPv6 subnet. Check `/timing/v2/info` for connectivity.
 Use the local IPv4 HTTP address for the device web interface and the run
-archive on 0.2.168. [Direct HTTPS connection](README.md#direkter-https-zugriff-über-ipv6)
+archive on 0.2.171. [Direct HTTPS connection](README.md#direkter-https-zugriff-über-ipv6)
 
 ## Read and control
 
@@ -37,6 +59,15 @@ Carrera lobby on the room leader with `lobbyStatus()`, `openLobby()`, and
 `closeLobby()`. Closing disconnects local drivers and finishes an active run.
 From 0.2.149 it leaves the online room active. Use `leaveRoom()` for the room.
 Manual race release uses `ready()`. [Lobby API](README.md#lokale-carrera-lobby-ab-02129)
+
+The browser module adds `await host.openLobbyWhenReady({signal, onBusy})`.
+It reports the first confirmed `503 busy` through `onBusy` and retries with
+a fresh sequence after 250 ms, 500 ms and then once per second for up to
+45 seconds. Concurrent calls share the first request. Closing the lobby,
+releasing control or aborting stops further attempts. A different controller
+or a `lobby_busy` conflict requires caller action. `openLobby()` still reports
+a confirmed refusal as a `ChostError`. Only use `retryPending()` for an
+unconfirmed reply. The new firmware also exposes `busy` in `lobbyStatus()`.
 
 From **0.2.133**, an individual start is released for each driver once their
 Carrera app has confirmed that its car is ready. `driver-started` marks that
@@ -65,6 +96,17 @@ After restarting a lobby, wait for the live `race-state` event with
 Apply delayed results only to the matching run. The controller's `sessionId`
 and configuration `revision` serve race control.
 [Run identity and delayed results](README.md#laufzuordnung-nach-einem-lobby-neustart)
+
+## Repeat the current session
+
+With `session-restart-v1` and an acquired `race.control` lease, use the
+displayed director state. When `state.canRestart` is true, call
+`await host.restartSession(state.revision, state.sessionId)`. The host
+keeps the result, archives the run as usual and leaves the lobby open
+with the same settings. Drivers rejoin in the Carrera app. The reply
+includes `endedSessionId` and `lobbyOpen`. If the host replies `503 busy`,
+check the revision and session again before retrying. Never repeat the
+command on a new race.
 
 ## Yellow flag and restart lights
 

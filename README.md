@@ -4,6 +4,60 @@
 
 [C-Host-Adressen des angemeldeten SilentServer-Nutzers per mTLS abrufen](HOST-VERKNUEPFUNG.md)
 
+## Neu in 0.2.171
+
+[Browsermodul](chost-client.mjs) · [Prüfstand auf dem C5](PRUEFSTAND.md) · [Vertrag N-016](N-016-BETREIBER-RENNLEITUNG.md)
+
+**Pro C-Host darf sich deine Zeitnahme nur einmal für den Live-Betrieb
+verbinden.** Halte genau einen `ChostClient` und einen Ereignisstrom für
+dieses Gerät. Alle Ansichten teilen sich die Daten. Auch bei mehreren Tabs,
+bei „Nochmal fahren“ und während `busy` gilt diese Regel.
+
+| Aufgabe | So reagiert die Zeitnahme |
+| --- | --- |
+| Lobby öffnen | Nutze [`openLobbyWhenReady()`](#automatisch-öffnen-sobald-der-c-host-wieder-bereit-ist). Zeige bei `onBusy` eine Warteanzeige und sperre die Taste bis zum Ende des Aufrufs. |
+| Manuellen Start freigeben | Lies `await host.state()`. Prüfe `lobbyOpen`, `canReady` und `hostReady`. Bei bereits erteilter Freigabe bleibt das Zurücknehmen möglich. |
+| Versuch wiederholen | Prüfe `session-restart-v1` und `canRestart`. [`restartSession()`](#session-wiederholen) lässt die Lobby offen. Der C-Host speichert und überträgt den bisherigen Lauf. |
+| Verspätetes Ergebnis zuordnen | Ordne `endedSessionId` dem beendeten Messlauf zu. Für den nächsten Versuch warte auf die neue [`record.sessionId`](#laufzuordnung-nach-einem-lobby-neustart). |
+| Archiv nachladen | Bei `archive_busy` später erneut lesen. Ein laufender Archivabruf hat eine eigene Sperre. |
+
+Der C-Host schreibt Runden gebündelt und priorisiert das signierte
+Ergebnis. Die Archivübertragung zu NanoTimer läuft im Hintergrund.
+Die lokale Weboberfläche zeigt bei einer Startsperre „C-Host beschäftigt“
+und gibt die betroffenen Tasten automatisch wieder frei. Eine externe
+Zeitnahme setzt die Anzeige selbst um. Die Firmware wiederholt keinen
+Startbefehl. Das [aktualisierte Browsermodul](chost-client.mjs) bietet
+das automatische Warten ausschließlich für das Öffnen der Lobby an.
+
+Die lokale Ansicht `/kiosk` zeigt für Museumsfahrer-Fahrplätze Tempo,
+Runden, Bestzeit und Akku. Sie benötigt keine zusätzliche Anmeldung an
+der externen Zeitnahme.
+
+### Eine Live-Verbindung pro C-Host
+
+1. Führe `connect()` einmal aus. Warte in allen Ansichten auf dasselbe
+   Promise für den Verbindungsaufbau. Starte `followEvents()`
+   genau einmal und verteile die empfangenen Daten an alle Anzeigen.
+   Bei mehreren Tabs übernimmt ein Tab die Verbindung.
+2. Nutze denselben Client für die Rennleitung und für `lobbyStatus()`.
+   Öffne keinen zweiten Stream über `subscribe()` und starte keine
+   parallele Abfrageschleife über `events()`. `followEvents()` übernimmt
+   die Wiederverbindung nach einem Netzabbruch selbst.
+3. Bei `busy` bleibt die Verbindung bestehen. Prüfe den Zustand mit
+   Abstand erneut, beispielsweise nach einer Sekunde. Warte die Antwort
+   ab, bevor du die nächste Abfrage sendest. `busy` in `lobbyStatus()`
+   beschreibt die Startsperre. `room.busy` hat eine andere Bedeutung.
+4. Wenn die letzte Ansicht schließt, brich den Stream über sein
+   `AbortSignal` ab und warte auf das Ende von `followEvents()`.
+   Gib eine gehaltene Rennleitung mit `release()` frei. `release()`
+   allein beendet den Stream nicht. `connectArchive()` baut eine reine
+   Archivsitzung auf und ersetzt die Sitzung des Clients.
+
+Die zwei HTTPS-Verbindungen auf Port 8443 sind für den Live-Stream
+und einzelne Steueranfragen vorgesehen. Ein weiterer Stream kann die
+Steueranfragen blockieren. Die Regel gilt für die Integration der
+Zeitnahme. Die Carrera-Handys der Fahrer bleiben unabhängig davon verbunden.
+
 ## Schnelltest über IPv6 und HTTPS
 
 Öffne den HTTPS-Link aus `timingUrl` mit `/timing/v2/info` im Browser.
@@ -25,7 +79,7 @@ Verwende für den Test den `timingUrl` deines C-Hosts. HTTP 200 mit Geräte-JSON
 [Gespeicherte Läufe vom C-Host lesen](#gespeicherte-läufe-vom-c-host-lesen)
 
 Entwicklerdokumentation für den ESP32-C5. Der Anschluss verwendet
-**chost-timing v2**. Referenzstand dieser Anleitung ist C-Host **0.2.168**.
+**chost-timing v2**. Geprüfter Stand dieser Anleitung ist C-Host **0.2.171**.
 Die jeweiligen Mindestversionen stehen bei den Funktionen. Raumsteuerung ist ab Firmware **0.2.92**, die Umschaltung des ESP-Betriebsmodus ab **0.2.93** verfügbar.
 Ab **0.2.95** kann der ESP32 Ereignisse über einen verschlüsselten Live-Kanal
 direkt an die Zeitnahme senden. Ab **0.2.96** enthält jedes neue
@@ -59,7 +113,7 @@ Zertifikatsverwaltung sind unter den folgenden Adressen erreichbar.
 ## Gespeicherte Läufe vom C-Host lesen
 
 Seit Firmware **0.2.124** steht der authentifizierte Archivzugang über den
-C-Host zur Verfügung. In 0.2.168 liest der ESP dafür die bereits synchronisierten
+C-Host zur Verfügung. In 0.2.171 liest der ESP dafür die bereits synchronisierten
 Läufe seines Geräts aus dem NanoTimer-Archiv auf SilentServer. Der Browser
 verwendet den verschlüsselten Kanal zum ESP. Der Abruf erfordert, dass der
 ESP das Archiv online erreicht. Für noch lokal gespeicherte Läufe steht
@@ -67,7 +121,7 @@ der [geschützte Dateiexport](#geschützte-laufdateien) zur Verfügung.
 Prüfe in `GET /timing/v2/info` das Merkmal
 `run-archive-v1` und `archiveAvailable: true`. Der Archivzugang funktioniert
 auch im Standalone-Modus. `available` beschreibt die Live-Zeitnahme.
-Nutze dafür bei Firmware 0.2.168 die lokale IPv4-HTTP-Adresse. Der
+Nutze dafür bei Firmware 0.2.171 die lokale IPv4-HTTP-Adresse. Der
 [HTTPS-Anschluss auf Port 8443](#direkter-https-zugriff-über-ipv6) bedient die
 Live-Zeitnahme. Im Info-Ergebnis können die Archivmerkmale auch dort erscheinen.
 
@@ -289,8 +343,8 @@ Ob der Browser den Host erreicht, zeigt erst die Anfrage an das Gerät.
   Geräteoberfläche und der [Laufarchivabruf](#gespeicherte-läufe-vom-c-host-lesen)
   verwenden bei dieser Firmware die lokale HTTP-Adresse.
 - Der C5 bedient höchstens zwei gleichzeitige HTTPS-Verbindungen. Ein offener
-  Ereignisstream belegt eine davon. Verwende einen Stream pro Rennansicht
-  und schließe ihn beim Verlassen der Ansicht.
+  Ereignisstream belegt eine davon. Teile [einen Stream pro C-Host](#eine-live-verbindung-pro-c-host)
+  zwischen allen Rennansichten.
 - Das Referenzmodul setzt auf ESP-Anfragen `targetAddressSpace: 'local'`.
   Falls ein Browser die global adressierte HTTPS-Verbindung dadurch abweist,
   übergib für diesen Host eine `fetch`-Funktion ohne diese Vorgabe. Für die
@@ -335,7 +389,7 @@ const fetchTiming = (url, options) => {
 | `timing.read` | Für jede Sitzung erforderlich, erlaubt Messdaten/Zustände |
 | `race.control` | Zusätzlich, erlaubt bestätigte Rennleitungsbefehle |
 | Carrera-Fahrer | Höchstens 16; nacheinander beitreten |
-| Externe Ansichten | Höchstens 4 Leser; ausgelegt auf eine Rennleitungsansicht |
+| Externe Ansichten | Gerätekapazität bis zu vier Leser. Jede Zeitnahme teilt eine Live-Verbindung pro C-Host über alle Ansichten. |
 | Externe Rennleitung | Eine schreibende Reservierung, 15 Sekunden |
 | Geräteanfrage | Nach monotoner Geräteuhr 60 Sekunden gültig, einmalig |
 | Aufbau-Freigabe | Höchstens 60 Sekunden gültig |
@@ -351,8 +405,10 @@ Der Referenzclient speichert Browserkennung, Verbindungszähler und bestätigten
 Geräteschlüssel in `sessionStorage`, keine Grants oder Verschlüsselungsschlüssel.
 Nach Neuladen wird frisch angemeldet; der höhere Zähler ersetzt die alte
 Verbindung desselben Tabs. Alternativ `storage`, `clientId` und `generation`
-selbst verwalten. Verschiedene offene Tabs können die vier Leserplätze belegen;
-aufgegebene Verbindungen laufen nach drei Minuten aus.
+selbst verwalten. `sessionStorage` koordiniert verschiedene Tabs nicht.
+Lege deshalb einen Tab fest, der die Verbindung hält und die Daten
+weitergibt. Verwaiste Verbindungen können bis zu drei Minuten lang
+einen Leserplatz belegen.
 
 ## Browserbeispiel
 
@@ -394,7 +450,7 @@ await host.followEvents({
   },
   onGap: gap => reportTimingGap(gap.reason, gap.durableRecovered)
 });
-// Beim Schließen der Rennansicht liveView.abort() aufrufen.
+// Beim Schließen der letzten Ansicht liveView.abort() im Schließ-Handler aufrufen.
 ```
 
 Die Anzeigen-, Dialog- und Buchungsfunktionen im Beispiel stellt der Betreiber
@@ -482,8 +538,10 @@ ist eine lokale Zahl.
 | `bootId` der Timing-v2-Schnittstelle | Kennung des ESP-Starts, die unter anderem im Snapshot, in Ereignisseiten und im signierten Ergebnisnachweis steht. Sie begrenzt die Gültigkeit des Live-Cursors. Die interne Bootnummer der Rennleitung hat ein eigenes Format. |
 | `runId` und `archiveId` der Archivschnittstelle | `runId` adressiert den gespeicherten Lauf in `readArchive(runId)`. Beim normalen, auf demselben C-Host aufgezeichneten Lauf stammen `runId` und `record.sessionId` aus derselben Lauf-UUID ohne Bindestriche. `archiveId` bezeichnet den zugehörigen Archiveintrag und kommt aus dem Archiv. |
 
-Firmware 0.2.168 liefert keine direkte Zuordnung von der Rennleitungskennung
-zur Messlauf-ID. Auch `snapshot.sessionId` kann unmittelbar nach dem Start
+Ab 0.2.171 bestätigt `restartSession()` mit `endedSessionId` die
+Messlauf-ID des beendeten Versuchs. Die neue Messlauf-ID kommt mit dem
+folgenden Start. Bei älterer Firmware und anderen Abschlusswegen bleibt
+die Zuordnung über die Live-Meldung erforderlich. Auch `snapshot.sessionId` kann unmittelbar nach dem Start
 noch zum alten Lauf gehören. Der Snapshot übernimmt diese ID aus dem Stand
 des dauerhaften Journals.
 
@@ -707,7 +765,9 @@ state = await host.configure({race: {
   mode: 'race', format: 'laps', lapCount: 15,
   yellowMinimumMs: 1000, yellowMaximumMs: 3000
 }}, state.revision);
-state = await host.ready(true, state.revision, state.sessionId);
+if (state.lobbyOpen && state.canReady && !state.hostReady) {
+  state = await host.ready(true, state.revision, state.sessionId);
+}
 ```
 
 | `control.arguments.action` | Zusätzliche Felder | Wirkung |
@@ -719,6 +779,54 @@ state = await host.ready(true, state.revision, state.sessionId);
 | `ready` | `expectedRevision`, `sessionId`, `ready` als Boolean | Virtuellen Host bereit/nicht bereit setzen |
 | `yellow-flag` | `expectedRevision`, `sessionId`, `active` als Boolean, beim Aufheben optional `restartLights` | Gelbe Flagge setzen oder aufheben ab 0.2.139 |
 | `finish` | `expectedRevision`, `sessionId` | Bestehenden Ergebnisablauf auslösen |
+| `restart` | `expectedRevision`, `sessionId` | Lauf beenden und die Lobby mit ihren Einstellungen für eine Wiederholung offen lassen |
+
+### Session wiederholen
+
+Ab Firmware **0.2.171** meldet der C-Host `session-restart-v1` in
+`GET /timing/v2/info`. Die externe Rennleitung benötigt `race.control`
+und die Reservierung am eröffnenden Host. Zeige „Session wiederholen“
+für den angezeigten Lauf an, wenn `canRestart` wahr ist. Übergib
+beim Klick die zur Anzeige gehörende Revision und Laufkennung.
+
+```javascript
+// Beim Anzeigen die Werte des aktuellen Laufs festhalten.
+const {revision, sessionId, canRestart} = await host.acquire();
+repeatButton.disabled = !host.info.features.includes('session-restart-v1') || !canRestart;
+repeatButton.onclick = async () => {
+  repeatButton.disabled = true;
+  try {
+    const reply = await host.restartSession(revision, sessionId);
+    console.log(reply.lobbyOpen, reply.endedSessionId);
+  } catch (error) {
+    showError(error);
+  }
+  // Anzeige und Tasten aus einer neuen Abfrage aktualisieren.
+  await refreshDirector();
+};
+```
+
+`repeatButton`, `showError` und `refreshDirector` stellt die Anwendung.
+Der C5 beendet den Versuch wie der lokale Race Monitor. Er trennt
+die Fahrer und lässt die Lobby mit den bestehenden Einstellungen
+offen. Die Fahrer treten in der Carrera-App erneut bei. Vor dem
+nächsten Start gelten die normalen Freigaberegeln. Ein zusätzlicher
+Aufruf zum Schließen oder Öffnen der Lobby entfällt. Das Modul
+stoppt beim Wiederholen einen laufenden automatischen Öffnungsversuch.
+
+Die Bestätigung enthält `lobbyOpen` und `endedSessionId`. Letztere ist
+die Laufkennung der Zeitnahme. Im Live-Ereignis `race-state` meldet
+`data.reason` den Grund `session_restarted`. Das Laufprotokoll und der
+NanoTimer-Export führen den Grund ebenfalls mit. Die Rundendaten und
+das signierte Ergebnis des gestarteten Versuchs bleiben erhalten.
+Der C5 archiviert und synchronisiert den Lauf wie gewohnt.
+
+Bei `503 busy` bleibt der bisherige Lauf aktiv. Vor einem erneuten
+Versuch prüfen, ob Lauf und Konfiguration noch dieselben sind. Bei
+`409 race_changed`, `409 race_not_running` oder
+`409 configuration_changed` den Zustand neu lesen und den alten
+Befehl nicht auf einen nachfolgenden Lauf übertragen. Verwende
+`retryPending()` nur, wenn die Antwort ausgeblieben ist.
 
 Konfigurationsänderungen erfordern eine leere untätige Lobby, keine aktive
 MRC-Verbindung, keinen beigetretenen Internetraum und keinen Firmwarevorgang.
@@ -893,13 +1001,67 @@ und schließen.
 | `openLobby()` | `{"action":"open"}` |
 | `closeLobby()` | `{"action":"close"}` |
 
-Die Antwort enthält `open` und `hostReady`. Öffnen und Schließen belegen
+Die Antwort enthält `open`, `hostReady` und ab 0.2.171 `busy`.
+Öffnen und Schließen belegen
 die Rennleitungssperre. Schließen trennt die Fahrer und schließt einen
 aktiven Lauf ab. Seit **0.2.149** bleibt der Internetraum bestehen.
 Die Host-Verbindung wird separat über die Raumaktion zum Verlassen beendet.
 Bis einschließlich 0.2.148 trennt der Lobbybefehl auch den Internetverbund.
 Für die Startfreigabe im manuellen Rennmodus bleibt
 `ready(true, revision, sessionId)` zuständig.
+
+### Automatisch öffnen, sobald der C-Host wieder bereit ist
+
+Ab Firmware **0.2.171** enthält `await host.lobbyStatus()`
+zusätzlich `busy`. Ältere Firmware kann dieses Feld weglassen.
+`openLobby()` reicht ein bestätigtes `503 busy` als `ChostError`
+weiter. Der Status steht in der entschlüsselten Antwort. Allein der
+äußere HTTP-Status genügt für diese Prüfung nicht.
+
+Das neue Browsermodul bietet dafür einen optionalen Aufruf. Mit dem
+folgenden Beispiel kann die Oberfläche während der Wartezeit einen
+Hinweis anzeigen. Die Schaltfläche zum Abbrechen ruft `stop.abort()` auf.
+
+```js
+const stop = new AbortController();
+cancelButton.onclick = () => stop.abort();
+openButton.disabled = true;
+try {
+  const lobby = await host.openLobbyWhenReady({
+    signal: stop.signal,
+    onBusy() {
+      statusElement.textContent = 'C-Host speichert noch. Lobby öffnet automatisch …';
+    }
+  });
+  if (lobby.open) statusElement.textContent = 'Lobby geöffnet';
+} catch (error) {
+  statusElement.textContent = stop.signal.aborted ? 'Warten beendet' : error.message;
+} finally {
+  // Aktuellen Status prüfen, auch nach Abbruch oder Zeitablauf.
+  await refreshLobby();
+}
+```
+
+`refreshLobby()` stellt die Zeitnahme. Sie liest `lobbyStatus()` und
+gibt „Öffnen“ bei geschlossener, freier Lobby wieder frei. Bei `busy`
+prüft sie mit Abstand erneut. Steht eine Antwort aus, klärt sie zuerst
+genau diese mit `retryPending()`.
+
+Der erste Aufruf bestimmt für gleichzeitige Aufrufer die Wartezeit,
+den Abbruch und den einmaligen Hinweis. Nach bestätigtem `503 busy`
+folgt eine neue Anfrage nach 250, dann 500 und danach jeweils 1.000
+Millisekunden. `timeoutMs` begrenzt das Zeitfenster für weitere Versuche
+auf standardmäßig 45.000 Millisekunden. Zulässig sind 0 bis 120.000.
+Eine bereits gesendete Anfrage kann später antworten. Beim Ablauf
+erhält die Anwendung den letzten Fehler. Schließen, Freigeben der
+Rennleitung, Wiederholen der Session und erneutes Verbinden stoppen
+weitere Öffnungsversuche.
+
+Ein bestätigtes `busy` verbraucht eine Sequenznummer. `retryPending()`
+dient nur der Klärung einer ausstehenden Antwort. `director_busy`,
+`lobby_busy` und fehlende Rechte gehen direkt an die Anwendung zurück.
+Die Funktion erteilt keine Startfreigabe. Vor `ready(true, …)` den
+aktuellen Rennzustand, die Revision und die Sitzungskennung prüfen.
 
 ## Fahrzeugabfrage nach Carrera-Benutzer-ID ab 0.2.130
 
@@ -1196,7 +1358,8 @@ Handymodell. Dafür werden keine Messwerte erfunden.
 | `room_leader_required` | Mit dem raumerstellenden Host verbinden |
 | `invalid_grant`, `challenge_expired`, `grant_replayed` | Anmeldung neu aufbauen und Backend prüfen |
 | `authentication_failed` | Hostkennwort erneut abfragen, keine endlosen Versuche |
-| `readers_full`, `busy` | Begrenzt mit Pause wiederholen, offene Ansichten berücksichtigen |
+| `readers_full` | Doppelte Verbindungen und offene Ansichten prüfen. Keine parallelen Neuverbindungen starten. |
+| `busy` | Sitzung beibehalten. Bei bestätigtem `503 busy` wartet `openLobbyWhenReady()` vor dem nächsten Öffnungsversuch. Vor Start oder Wiederholung den aktuellen Zustand prüfen. |
 | `director_busy` | Andere Rennleitung aktiv; weiter lesen, nicht automatisch übernehmen |
 | `configuration_changed`, `race_changed` | Gerätezustand neu lesen und Benutzerentscheidung erneuern |
 | `configuration_requires_idle` | Explizit vormerken oder Leerlauf abwarten |

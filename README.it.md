@@ -1,5 +1,30 @@
 # Guida per sviluppatori C-Host – Italiano
 
+## Novità della versione 0.2.171
+
+**Usa una sola connessione in diretta per C-Host nella tua applicazione di cronometraggio.**
+Condividi un unico `ChostClient` tra le viste. Chiama `connect()` una
+sola volta, condividi la promessa in attesa ed esegui `followEvents()`
+una sola volta. Se ci sono più schede, solo una gestisce la connessione.
+Invia i comandi di gara tramite lo stesso client. Non aprire un secondo
+canale e non avviare altre richieste di eventi in parallelo.
+`followEvents()` gestisce la riconnessione. Prima di aprire un nuovo
+canale, interrompi quello attivo e attendi che termini. `release()`
+rilascia solo la direzione gara. `connectArchive()` sostituisce la
+sessione in diretta del client.
+
+Mantieni la connessione tra i tentativi e durante `busy`. Disabilita
+l’apertura finché `busy` è vero in `await host.lobbyStatus()`. Prima di
+riattivare la partenza o la ripetizione, leggi `await host.state()` e
+controlla `lobbyOpen`, `canReady`, `hostReady` e `canRestart`. Consenti
+la revoca di un’autorizzazione già concessa. Solo `openLobbyWhenReady()`
+ritenta automaticamente l’apertura. Non ripetere comandi di partenza o
+riavvio su una gara successiva. Il C-Host dà priorità ai risultati firmati
+e trasferisce le sessioni a NanoTimer in background.
+[Modulo per il browser](chost-client.mjs) · [Prove con il C5](PRUEFSTAND.md)
+
+La vista locale `/kiosk` mostra velocità, giri, miglior tempo e batteria delle postazioni del museo. Non richiede una seconda sessione di cronometraggio.
+
 [Consultare gli indirizzi C-Host dell’utente autenticato tramite mTLS (in tedesco)](HOST-VERKNUEPFUNG.md)
 
 ESP32-C5 con protocollo **chost-timing v2**. Il canale in diretta richiede il firmware **0.2.95**. [Programma di installazione USB](https://silentserver.eu/chost/)
@@ -21,7 +46,7 @@ Il server usa TLS reciproco per ottenere un’autorizzazione legata al browser, 
 Da C-Host **0.2.168**, usa l’URL completo `timingUrl` dell’elenco degli
 host collegati per il cronometraggio in diretta via HTTPS. Il browser si
 collega al C-Host sulla porta 8443 nella stessa sottorete IPv6. Verifica
-`/timing/v2/info`. Nella versione 0.2.168, per l’interfaccia del dispositivo
+`/timing/v2/info`. Nella versione 0.2.171, per l’interfaccia del dispositivo
 e l’archivio delle gare usa l’indirizzo IPv4 locale con HTTP.
 [Collegamento diretto via HTTPS](README.md#direkter-https-zugriff-über-ipv6)
 
@@ -39,6 +64,16 @@ la lobby Carrera locale sull’host che ha creato la stanza con `lobbyStatus()`,
 la gara attiva. Dalla versione 0.2.149 la stanza online rimane attiva. Per
 lasciarla usa `leaveRoom()`. La partenza manuale usa `ready()`.
 [API della lobby](README.md#lokale-carrera-lobby-ab-02129)
+
+Il modulo per il browser aggiunge `await host.openLobbyWhenReady({signal, onBusy})`.
+Il primo `503 busy` confermato attiva `onBusy`. Ogni tentativo usa una nuova
+sequenza dopo 250 ms, poi 500 ms e infine ogni secondo per un massimo di
+45 secondi. Le chiamate simultanee condividono il primo tentativo. Chiudere
+la lobby, cedere il controllo o annullare interrompe i tentativi successivi.
+I conflitti `director_busy` e `lobby_busy` richiedono un intervento.
+`openLobby()` segnala il rifiuto confermato con `ChostError`. Usare
+`retryPending()` solo per una risposta non confermata. Il nuovo firmware
+include anche `busy` in `lobbyStatus()`.
 
 Dalla versione **0.2.133**, ogni pilota può partire individualmente quando la
 sua app Carrera conferma che l’auto è pronta. L’evento `driver-started` indica la
@@ -69,6 +104,17 @@ Al riavvio della lobby, attendi l’evento in diretta `race-state` con
 `record.sessionId`. Applica ogni risultato tardivo solo alla gara
 corrispondente. Il `sessionId` della direzione gara e `revision` servono per i
 comandi. [Identificatori e risultati tardivi](README.md#laufzuordnung-nach-einem-lobby-neustart)
+
+## Ripetere la sessione in corso
+
+Con `session-restart-v1` e la direzione gara riservata tramite
+`race.control`, usa lo stato visualizzato. Se `state.canRestart` è vero,
+chiama `await host.restartSession(state.revision, state.sessionId)`.
+Il dispositivo conserva il risultato, archivia la sessione come di consueto
+e lascia aperta la lobby con le stesse impostazioni. I piloti rientrano
+dall’app Carrera. La risposta include `endedSessionId` e `lobbyOpen`.
+In caso di `503 busy`, controlla sessione e configurazione prima di
+riprovare. Non ripetere il comando su una nuova gara.
 
 ## Bandiera gialla e semaforo di ripartenza
 

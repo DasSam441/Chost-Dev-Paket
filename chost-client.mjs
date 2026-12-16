@@ -160,6 +160,7 @@ export class ChostClient {
   }finally{clearTimeout(timer);}
  }
  async connect({permissions=['timing.read'],sessionSeconds=3600,actor}={}){
+  this.openingLobby?.controller.abort();
   if(typeof this.issueGrant!=='function')throw Error('Das Betreiberbackend ist nicht angebunden.');
   this.generation=String(counter(this.generation)+1n);
   this.info=JSON.parse(await this.raw('info'));
@@ -194,8 +195,9 @@ export class ChostClient {
   this.reconnectOptions={permissions:[...permissions],sessionSeconds,actor};
   return {...reply,deviceKeyId:this.expectedDevice};
  }
- request(operation,argumentsValue={}){
+ request(operation,argumentsValue={},signal){
   const work=async()=>{
+   if(signal?.aborted)throw signal.reason;
    if(!this.keys)throw Error('Noch nicht verbunden.');
    if(this.pending)throw Error('Die letzte Anfrage hat noch keine bestätigte Antwort. retryPending() verwenden.');
    const sequence=this.sequence+1n;if(sequence>0xffffffffffffffffn)throw Error('Neue Sitzung erforderlich.');
@@ -490,16 +492,52 @@ export class ChostClient {
   return this.request('vehicle-catalog',args);
  }
  lobbyStatus(){return this.request('lobby',{action:'status'});}
- openLobby(){return this.request('lobby',{action:'open'});}
- closeLobby(){return this.request('lobby',{action:'close'});}
+ openLobby(){return this.openingLobby?.promise??this.request('lobby',{action:'open'});}
+ // A confirmed refusal consumes its sequence. Only an unanswered RPC can
+ // be replayed as the same frame by retryPendingOnce().
+ openLobbyWhenReady({signal,timeoutMs=45000,onBusy}={}){
+  if(signal?.aborted)return Promise.reject(signal.reason);
+  if(this.openingLobby&&!this.openingLobby.controller.signal.aborted)return this.openingLobby.promise;
+  if(!Number.isFinite(timeoutMs)||timeoutMs<0||timeoutMs>120000)throw RangeError('Ungültige Wartezeit.');
+  const controller=new AbortController(),cancel=()=>controller.abort(signal.reason);
+  signal?.addEventListener('abort',cancel,{once:true});
+  const stop=controller.signal,deadline=performance.now()+timeoutMs;
+  const open=async()=>{
+   let delay=250,notified=false;
+   for(;;){
+    if(stop.aborted)throw stop.reason;
+    try{return await this.request('lobby',{action:'open'},stop);}
+    catch(error){
+     if(stop.aborted)throw stop.reason;
+     if(this.pending||!(error instanceof ChostError)||error.status!==503||error.error!=='busy')throw error;
+     if(!notified){notified=true;onBusy?.(error);}
+     if(performance.now()+delay>deadline)throw error;
+     await pause(delay,stop);
+     if(performance.now()>=deadline)throw error;
+     delay=Math.min(1000,delay*2);
+    }
+   }
+  };
+  const promise=open().finally(()=>{
+   signal?.removeEventListener('abort',cancel);
+   if(this.openingLobby?.controller===controller)this.openingLobby=null;
+  });
+  this.openingLobby={controller,promise};
+  return promise;
+ }
+ closeLobby(){this.openingLobby?.controller.abort();return this.request('lobby',{action:'close'});}
  acquire(){return this.request('control',{action:'acquire'});}
- release(){return this.request('control',{action:'release'});}
+ release(){this.openingLobby?.controller.abort();return this.request('control',{action:'release'});}
  configure(configuration,revision,{defer=false}={}){return this.request('control',{action:'configure',configuration,expectedRevision:revision,defer});}
  ready(ready,revision,sessionId){return this.request('control',{action:'ready',ready,expectedRevision:revision,sessionId});}
  setYellowFlag(active,revision,sessionId,{restartLights}={}){
   const args={action:'yellow-flag',active,expectedRevision:revision,sessionId};
   if(restartLights!==undefined)args.restartLights=restartLights;
   return this.request('control',args);
+ }
+ restartSession(revision,sessionId){
+  this.openingLobby?.controller.abort();
+  return this.request('control',{action:'restart',expectedRevision:revision,sessionId});
  }
  finish(revision,sessionId){return this.request('control',{action:'finish',expectedRevision:revision,sessionId});}
 }

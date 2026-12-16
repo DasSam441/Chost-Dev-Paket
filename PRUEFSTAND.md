@@ -1,5 +1,36 @@
 # Prüfstand der Betreiberanbindung
 
+## C-Host 0.2.171 auf dem ESP32-C5 mit 8 MB
+
+Am 16. Dezember 2026 startete die reguläre Anwendung mit Folge 371 auf
+dem Standard-C5. Die Geräteauskunft meldete `session-restart-v1`. Die
+Seiten für Kiosk, Rennleitung und Race Monitor sowie der Lobby-Status
+wurden direkt vom Gerät abgerufen.
+
+Für die folgenden Tests lief eine separate Prüffirmware desselben
+Quellstands mit temporärer Betreiberfreigabe und isoliertem Laufarchiv.
+
+- Eine zertifizierte Live-Sitzung mit einem Ereignisstrom blieb über
+  zwei Läufe aktiv. Das Browsermodul wiederholte beide Versuche. Beide
+  `endedSessionId` stimmten mit den signierten Abschlüssen überein.
+- Der Prüfstand hielt den Archivschreiber an. Nach dem ersten Versuch
+  blieb `canReady` wahr, nach dem zweiten war es falsch. Die geschlossene
+  Lobby meldete `busy`. Zwanzig Aufrufe von `openLobbyWhenReady()` am
+  selben Client teilten sich einen Vorgang mit einem Wartehinweis.
+  Nach der Freigabe öffnete sich die Lobby automatisch.
+- Chrome zeigte für einen simulierten Museumsfahrer-Fahrplatz Tempo,
+  Akku, je eine gewertete Runde und die Bestzeiten 8,375 und 8,625 Sekunden.
+  Beide lokalen Laufberichte, die Rundendaten und der Abschlussgrund
+  `session_restarted` stimmten. Der C5 lief ohne Neustart. Die Zähler
+  für verlorene Ereignisse und Empfangsüberläufe stiegen nicht.
+
+Die Tests mit 0.2.171 verwendeten ein lokales Archiv. Ein erneuter
+Upload zum öffentlichen NanoTimer-Archiv war nicht Bestandteil dieser
+Prüfung. Die 25 Firmware-Prüfprogramme, 166 Webtests, 111 Python-Tests
+und die Tests des Browsermoduls bestanden.
+
+[Neuheiten und Einbindung](README.md#neu-in-02171)
+
 ## Falscher Rennabschluss im RaceClub mit C-Host 0.2.168
 
 Ich habe den **falschen Rennabschluss im aktuell ausgelieferten RaceClub-Code mit den Daten aus dem Export reproduziert**. Beim Neustart merkt sich der RaceClub nur die IDs der Läufe, deren Daten er schon gesehen hat. Die verspäteten Runden des gerade geschlossenen Laufs rutschen durch diesen Filter. Beim Ergebnis prüft der RaceClub anschließend die **Konfigurationsrevision**, die bei zwei Läufen mit denselben Einstellungen gleich ist. So übernimmt er das alte Ergebnis, obwohl er bereits eine andere Sitzungs-ID für den neuen Lauf erhalten hat. Mit einem Filter auf diese neue ID blieb die Ansicht im Test korrekt auf „Warten“. [RaceClub-Code](https://carrera-hybrid-racing-club.de/_app/BzqtKEWP.js)
