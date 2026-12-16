@@ -2,6 +2,30 @@
 
 ## Novedades de 0.2.171
 
+### Qué debe cambiar Hybrid Club
+
+C-Host 0.2.171 comunica `busy` al cronometraje externo. Para abrir la sala
+en cuanto esté disponible, actualiza [chost-client.mjs](chost-client.mjs)
+y sustituye `await host.openLobby();` en el botón de apertura por esta línea.
+
+```js
+await host.openLobbyWhenReady();
+```
+
+Usa el cliente ya conectado con `race.control`. El módulo abre la sala
+de inmediato si es posible. Tras un `503 busy` confirmado, vuelve a
+intentarlo por la misma conexión durante un máximo de 45 segundos
+de forma predeterminada. Desactiva el botón durante la espera.
+Si quieres mostrar un aviso, usa la función opcional `onBusy`.
+
+**`stop.abort()` es opcional.** Úsalo solo si quieres ofrecer el botón
+«Cancelar espera». Detiene los próximos intentos y mantiene la conexión,
+la sala y la carrera. Una solicitud ya enviada aún puede abrir la sala.
+Comprueba después el estado de la sala.
+[Ejemplo opcional en alemán](README.md#optional-warten-abbrechen)
+
+### Una conexión compartida
+
 **Usa una sola conexión en directo por C-Host en tu aplicación de cronometraje.**
 Comparte un único `ChostClient` entre las vistas. Llama a `connect()` una
 sola vez, comparte la promesa pendiente y ejecuta `followEvents()` una
@@ -64,8 +88,8 @@ carrera activa. Desde 0.2.149 la sala en línea sigue activa. Para salir de
 ella usa `leaveRoom()`. La salida manual se autoriza con `ready()`.
 [API de la sala](README.md#lokale-carrera-lobby-ab-02129)
 
-El módulo del navegador añade `await host.openLobbyWhenReady({signal, onBusy})`.
-Avisa una vez mediante `onBusy` al recibir un `503 busy` confirmado. Usa una
+En `openLobbyWhenReady()`, `signal` y `onBusy` son opcionales.
+El módulo llama a `onBusy` una vez al recibir el primer `503 busy` confirmado. Usa una
 secuencia nueva tras 250 ms, luego 500 ms y después cada segundo durante
 un máximo de 45 segundos. Las llamadas simultáneas comparten el primer
 intento. Cerrar la sala, ceder el control o cancelar detiene los reintentos.

@@ -2,6 +2,28 @@
 
 ## New in 0.2.171
 
+### What Hybrid Club needs to change
+
+C-Host 0.2.171 reports `busy` to external timing apps. To open the lobby
+automatically when it becomes available, update [chost-client.mjs](chost-client.mjs)
+and replace `await host.openLobby();` in the click handler with this line.
+
+```js
+await host.openLobbyWhenReady();
+```
+
+Use the existing client with `race.control`. The module opens the lobby
+immediately if possible. After a confirmed `503 busy` it retries on the
+same connection for up to 45 seconds by default. Disable the open button
+while waiting. The optional `onBusy` callback can show a message.
+
+**`stop.abort()` is optional.** Use it only for a “Stop waiting” button.
+It prevents further attempts and leaves the connection, lobby and race
+alone. A request already sent may still open the lobby. Check the lobby
+status afterwards. [Optional example in German](README.md#optional-warten-abbrechen)
+
+### Sharing the live connection
+
 **Use one live connection per C-Host for your timing application.**
 Share one `ChostClient` across views. Call `connect()` once, share its
 pending promise, and run `followEvents()` once. If several tabs are open,
@@ -60,8 +82,8 @@ Carrera lobby on the room leader with `lobbyStatus()`, `openLobby()`, and
 From 0.2.149 it leaves the online room active. Use `leaveRoom()` for the room.
 Manual race release uses `ready()`. [Lobby API](README.md#lokale-carrera-lobby-ab-02129)
 
-The browser module adds `await host.openLobbyWhenReady({signal, onBusy})`.
-It reports the first confirmed `503 busy` through `onBusy` and retries with
+Both `signal` and `onBusy` are optional for `openLobbyWhenReady()`.
+The module calls `onBusy` once on the first confirmed `503 busy` and retries with
 a fresh sequence after 250 ms, 500 ms and then once per second for up to
 45 seconds. Concurrent calls share the first request. Closing the lobby,
 releasing control or aborting stops further attempts. A different controller

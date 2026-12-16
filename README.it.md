@@ -2,6 +2,29 @@
 
 ## Novità della versione 0.2.171
 
+### Cosa deve modificare Hybrid Club
+
+C-Host 0.2.171 segnala `busy` al cronometraggio esterno. Per aprire la lobby
+appena possibile, aggiorna [chost-client.mjs](chost-client.mjs) e sostituisci
+`await host.openLobby();` nel gestore del pulsante di apertura con questa riga.
+
+```js
+await host.openLobbyWhenReady();
+```
+
+Usa il client già connesso con `race.control`. Il modulo apre subito la
+lobby se possibile. Dopo un `503 busy` confermato riprova sulla stessa
+connessione, per impostazione predefinita fino a 45 secondi. Disabilita il
+pulsante durante l’attesa. Per mostrare un avviso puoi usare `onBusy`.
+
+**`stop.abort()` è facoltativo.** Usalo solo se vuoi offrire il pulsante
+«Annulla attesa». Interrompe i tentativi successivi e lascia invariati
+la connessione, la lobby e la gara. Una richiesta già inviata può ancora
+aprire la lobby. Controlla poi lo stato della lobby.
+[Esempio facoltativo in tedesco](README.md#optional-warten-abbrechen)
+
+### Una connessione condivisa
+
 **Usa una sola connessione in diretta per C-Host nella tua applicazione di cronometraggio.**
 Condividi un unico `ChostClient` tra le viste. Chiama `connect()` una
 sola volta, condividi la promessa in attesa ed esegui `followEvents()`
@@ -65,7 +88,7 @@ la gara attiva. Dalla versione 0.2.149 la stanza online rimane attiva. Per
 lasciarla usa `leaveRoom()`. La partenza manuale usa `ready()`.
 [API della lobby](README.md#lokale-carrera-lobby-ab-02129)
 
-Il modulo per il browser aggiunge `await host.openLobbyWhenReady({signal, onBusy})`.
+In `openLobbyWhenReady()`, `signal` e `onBusy` sono facoltativi.
 Il primo `503 busy` confermato attiva `onBusy`. Ogni tentativo usa una nuova
 sequenza dopo 250 ms, poi 500 ms e infine ogni secondo per un massimo di
 45 secondi. Le chiamate simultanee condividono il primo tentativo. Chiudere

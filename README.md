@@ -8,6 +8,46 @@
 
 [Browsermodul](chost-client.mjs) · [Prüfstand auf dem C5](PRUEFSTAND.md) · [Vertrag N-016](N-016-BETREIBER-RENNLEITUNG.md)
 
+### Was Hybrid Club anpassen muss
+
+**Ab Firmware 0.2.171 meldet der C-Host auch externen Zeitnahmen `busy`.**
+Damit Hybrid Club bei dieser Meldung automatisch wartet und die Lobby
+öffnet, sobald der C-Host wieder bereit ist, genügen zwei Änderungen.
+
+1. Das aktuelle [Browsermodul `chost-client.mjs`](chost-client.mjs) einbinden.
+2. Beim Klick auf „Lobby öffnen“ den bisherigen Aufruf `await host.openLobby();`
+   durch diese Zeile ersetzen.
+
+```js
+await host.openLobbyWhenReady();
+```
+
+`host` ist der bereits verbundene Client mit `race.control`. Ist der C-Host
+bereit, öffnet er die Lobby sofort. Bei bestätigtem `503 busy` versucht das
+Modul es auf derselben Verbindung standardmäßig bis zu 45 Sekunden lang erneut. Ein Klick
+reicht. Hybrid Club braucht dafür weder eine eigene Wiederholungsschleife
+noch einen neuen Verbindungsaufbau.
+
+**`stop.abort()` ist optional.** Es wird nur für eine eigene Taste
+[„Warten abbrechen“](#optional-warten-abbrechen) benötigt. Ohne diese
+Taste genügt der Aufruf oben. Das automatische Warten gilt nur für das
+Öffnen der Lobby. Startfreigabe und „Session wiederholen“ bleiben
+eigene Aktionen.
+
+### Busy in der eigenen Oberfläche anzeigen
+
+Hybrid Club steuert seine eigenen Tasten. Sperre „Lobby öffnen“, solange
+der Aufruf läuft. Mit [`onBusy`](#optional-einen-wartehinweis-anzeigen)
+kannst du beim ersten `503 busy` einen Wartehinweis anzeigen. Entferne ihn
+bei Erfolg, Abbruch oder Fehler.
+
+Für eine Anzeige schon **vor dem ersten Klick** liefert
+`(await host.lobbyStatus()).busy` den aktuellen Stand. Im Live-Stream
+gibt es dafür kein eigenes Ereignis. Solange `busy` wahr ist, kannst du
+nach etwa einer Sekunde erneut abfragen. Sobald `busy` falsch und die
+Lobby geschlossen ist, gib „Lobby öffnen“ wieder frei. Während
+`openLobbyWhenReady()` läuft, übernimmt das Modul die weiteren Versuche.
+
 **Pro C-Host darf sich deine Zeitnahme nur einmal für den Live-Betrieb
 verbinden.** Halte genau einen `ChostClient` und einen Ereignisstrom für
 dieses Gerät. Alle Ansichten teilen sich die Daten. Auch bei mehreren Tabs,
@@ -15,7 +55,7 @@ bei „Nochmal fahren“ und während `busy` gilt diese Regel.
 
 | Aufgabe | So reagiert die Zeitnahme |
 | --- | --- |
-| Lobby öffnen | Nutze [`openLobbyWhenReady()`](#automatisch-öffnen-sobald-der-c-host-wieder-bereit-ist). Zeige bei `onBusy` eine Warteanzeige und sperre die Taste bis zum Ende des Aufrufs. |
+| Lobby öffnen | [`openLobbyWhenReady()`](#was-hybrid-club-anpassen-muss) wartet automatisch. `onBusy` und `signal` sind optional. |
 | Manuellen Start freigeben | Lies `await host.state()`. Prüfe `lobbyOpen`, `canReady` und `hostReady`. Bei bereits erteilter Freigabe bleibt das Zurücknehmen möglich. |
 | Versuch wiederholen | Prüfe `session-restart-v1` und `canRestart`. [`restartSession()`](#session-wiederholen) lässt die Lobby offen. Der C-Host speichert und überträgt den bisherigen Lauf. |
 | Verspätetes Ergebnis zuordnen | Ordne `endedSessionId` dem beendeten Messlauf zu. Für den nächsten Versuch warte auf die neue [`record.sessionId`](#laufzuordnung-nach-einem-lobby-neustart). |
@@ -43,10 +83,9 @@ der externen Zeitnahme.
    Öffne keinen zweiten Stream über `subscribe()` und starte keine
    parallele Abfrageschleife über `events()`. `followEvents()` übernimmt
    die Wiederverbindung nach einem Netzabbruch selbst.
-3. Bei `busy` bleibt die Verbindung bestehen. Prüfe den Zustand mit
-   Abstand erneut, beispielsweise nach einer Sekunde. Warte die Antwort
-   ab, bevor du die nächste Abfrage sendest. `busy` in `lobbyStatus()`
+3. Bei `busy` bleibt die Verbindung bestehen. `busy` in `lobbyStatus()`
    beschreibt die Startsperre. `room.busy` hat eine andere Bedeutung.
+   [So lässt sich die Startsperre anzeigen.](#busy-in-der-eigenen-oberfläche-anzeigen)
 4. Wenn die letzte Ansicht schließt, brich den Stream über sein
    `AbortSignal` ab und warte auf das Ende von `followEvents()`.
    Gib eine gehaltene Rennleitung mit `release()` frei. `release()`
@@ -1012,40 +1051,78 @@ Für die Startfreigabe im manuellen Rennmodus bleibt
 
 ### Automatisch öffnen, sobald der C-Host wieder bereit ist
 
-Ab Firmware **0.2.171** enthält `await host.lobbyStatus()`
-zusätzlich `busy`. Ältere Firmware kann dieses Feld weglassen.
-`openLobby()` reicht ein bestätigtes `503 busy` als `ChostError`
-weiter. Der Status steht in der entschlüsselten Antwort. Allein der
-äußere HTTP-Status genügt für diese Prüfung nicht.
-
-Das neue Browsermodul bietet dafür einen optionalen Aufruf. Mit dem
-folgenden Beispiel kann die Oberfläche während der Wartezeit einen
-Hinweis anzeigen. Die Schaltfläche zum Abbrechen ruft `stop.abort()` auf.
+Für automatisches Warten genügt auf der bestehenden Verbindung mit
+`race.control` dieser Aufruf aus dem [aktuellen Browsermodul](chost-client.mjs).
 
 ```js
-const stop = new AbortController();
-cancelButton.onclick = () => stop.abort();
+await host.openLobbyWhenReady();
+```
+
+`openLobby()` meldet ein bestätigtes `503 busy` als `ChostError`.
+`openLobbyWhenReady()` wartet in diesem Fall und versucht das Öffnen
+erneut. Verwende pro Klick genau eine der folgenden Varianten oder den
+einfachen Aufruf oben.
+
+#### Optional einen Wartehinweis anzeigen
+
+Mit `onBusy` erfährt die Oberfläche einmalig, dass der C-Host noch
+beschäftigt ist. Hier sind `openButton` und `statusElement` die Taste
+und das Textfeld der Zeitnahme. `refreshLobby()` aktualisiert die
+Tasten anhand des bestätigten Lobbyzustands.
+
+```js
 openButton.disabled = true;
 try {
-  const lobby = await host.openLobbyWhenReady({
-    signal: stop.signal,
+  await host.openLobbyWhenReady({
     onBusy() {
       statusElement.textContent = 'C-Host speichert noch. Lobby öffnet automatisch …';
     }
   });
-  if (lobby.open) statusElement.textContent = 'Lobby geöffnet';
-} catch (error) {
-  statusElement.textContent = stop.signal.aborted ? 'Warten beendet' : error.message;
 } finally {
-  // Aktuellen Status prüfen, auch nach Abbruch oder Zeitablauf.
+  statusElement.textContent = '';
   await refreshLobby();
 }
 ```
 
-`refreshLobby()` stellt die Zeitnahme. Sie liest `lobbyStatus()` und
-gibt „Öffnen“ bei geschlossener, freier Lobby wieder frei. Bei `busy`
-prüft sie mit Abstand erneut. Steht eine Antwort aus, klärt sie zuerst
-genau diese mit `retryPending()`.
+#### Optional Warten abbrechen
+
+**Nur wenn der Nutzer das Warten selbst beenden können soll**, braucht
+die Zeitnahme eine Abbruchtaste. `stop` ist ein frei gewählter Name
+für einen `AbortController` im Browser. Ein Klick auf „Warten abbrechen“
+ruft `stop.abort()` auf und verhindert weitere Öffnungsversuche.
+
+Die Verbindung und ein laufendes Rennen bleiben bestehen. Die Taste
+schließt keine Lobby. Ein bereits gesendeter Öffnungsbefehl kann noch
+erfolgreich sein. Prüfe deshalb anschließend den tatsächlichen Lobbyzustand.
+
+```js
+const stop = new AbortController();
+cancelButton.onclick = () => stop.abort();
+cancelButton.hidden = false;
+openButton.disabled = true;
+try {
+  await host.openLobbyWhenReady({signal: stop.signal});
+} catch (error) {
+  if (error.name !== 'AbortError') throw error;
+} finally {
+  cancelButton.hidden = true;
+  cancelButton.onclick = null;
+  await refreshLobby();
+}
+```
+
+Erzeuge `stop` bei jedem neuen Öffnungsvorgang neu. Verwende für den
+Live-Stream einen eigenen Controller, damit der Abbruch nur das Warten
+auf die Lobby betrifft.
+
+#### Fehler und Wartezeiten
+
+`refreshLobby()` gehört zur Zeitnahme. Kläre eine noch ausstehende
+Antwort zuerst mit `retryPending()`. Lies danach `await host.lobbyStatus()`
+und aktualisiere die Tasten wie [oben beschrieben](#busy-in-der-eigenen-oberfläche-anzeigen).
+Ein bestätigtes `503 busy` steht in der entschlüsselten Antwort. Allein der
+äußere HTTP-Status genügt für diese Prüfung nicht. Ältere Firmware kann
+das Feld `busy` in der Statusabfrage weglassen.
 
 Der erste Aufruf bestimmt für gleichzeitige Aufrufer die Wartezeit,
 den Abbruch und den einmaligen Hinweis. Nach bestätigtem `503 busy`
