@@ -16,6 +16,14 @@ https://2001-0db8-0000-0000-0000-0000-0000-1234.chosts.silentserver.eu:8443/timi
 Verwende für den Test den `timingUrl` deines C-Hosts. HTTP 200 mit Geräte-JSON bestätigt die Verbindung.
 [IPv6-Voraussetzungen und Fehlersuche](#direkter-https-zugriff-über-ipv6)
 
+## So bekommt die Zeitnahme Daten vom C-Host
+
+1. **Host finden.** Der Nutzer meldet sich in der Zeitnahme über SilentServer an. Das Backend ruft mit seinem Betreiberzertifikat die Hostliste des Nutzers ab. `hostId` identifiziert das Gerät, `timingUrl` liefert die Basisadresse für HTTPS. [Hostliste und Kontoanmeldung](HOST-VERKNUEPFUNG.md)
+2. **Mit dem ESP verbinden.** Der Browser liest die Challenge direkt vom C-Host. Das Backend holt mit seinem Betreiberzertifikat die Sitzungsfreigabe (`grant`) für `timing.read`. Das Browsermodul verwendet sie, um die verschlüsselte Sitzung zum ESP zu öffnen. [Browserbeispiel](#browserbeispiel)
+3. **Live-Daten lesen.** `ChostClient.followEvents()` liefert zuerst den aktuellen Rennstand und danach neue Ereignisse wie Rundenzeiten. Diese Daten gehen direkt vom ESP an den Browser. [Live-Kanal](#verschlüsselter-live-kanal-ab-0295)
+
+[Gespeicherte Läufe vom C-Host lesen](#gespeicherte-läufe-vom-c-host-lesen)
+
 Entwicklerdokumentation für den ESP32-C5. Der Anschluss verwendet
 **chost-timing v2**. Referenzstand dieser Anleitung ist C-Host **0.2.168**.
 Die jeweiligen Mindestversionen stehen bei den Funktionen. Raumsteuerung ist ab Firmware **0.2.92**, die Umschaltung des ESP-Betriebsmodus ab **0.2.93** verfügbar.
