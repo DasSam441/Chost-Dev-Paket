@@ -4,6 +4,18 @@
 
 [C-Host-Adressen des angemeldeten SilentServer-Nutzers per mTLS abrufen](HOST-VERKNUEPFUNG.md)
 
+## Schnelltest über IPv6 und HTTPS
+
+Öffne den HTTPS-Link aus `timingUrl` mit `/timing/v2/info` im Browser.
+Für die Beispiel-IPv6 `2001:db8::1234` sieht die Adresse so aus:
+
+```text
+https://2001-0db8-0000-0000-0000-0000-0000-1234.chosts.silentserver.eu:8443/timing/v2/info
+```
+
+Verwende für den Test den `timingUrl` deines C-Hosts. HTTP 200 mit Geräte-JSON bestätigt die Verbindung.
+[IPv6-Voraussetzungen und Fehlersuche](#direkter-https-zugriff-über-ipv6)
+
 Entwicklerdokumentation für den ESP32-C5. Der Anschluss verwendet
 **chost-timing v2**. Referenzstand dieser Anleitung ist C-Host **0.2.168**.
 Die jeweiligen Mindestversionen stehen bei den Funktionen. Raumsteuerung ist ab Firmware **0.2.92**, die Umschaltung des ESP-Betriebsmodus ab **0.2.93** verfügbar.
