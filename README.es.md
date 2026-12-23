@@ -24,6 +24,11 @@ la sala y la carrera. Una solicitud ya enviada aún puede abrir la sala.
 Comprueba después el estado de la sala.
 [Ejemplo opcional en alemán](README.md#optional-warten-abbrechen)
 
+**Después de la carrera**, muestra «Esperando a los pilotos» solo cuando
+el dispositivo confirme que la sala está abierta. Si falla una consulta
+tras `closeLobby()`, [«Volver a intentar» debe reanudar la operación](#volver-a-abrir-la-sala-después-de-la-carrera).
+Al reconectar con `timing.read`, la sala sigue cerrada.
+
 ### Una conexión compartida
 
 **Usa una sola conexión en directo por C-Host en tu aplicación de cronometraje.**
@@ -137,6 +142,60 @@ y mantiene abierta la sala con los mismos ajustes. Los pilotos vuelven a
 entrar desde la aplicación Carrera. La respuesta incluye `endedSessionId`
 y `lobbyOpen`. Si recibes `503 busy`, revisa la sesión y la configuración
 antes de reintentar. Nunca repitas la orden en otra carrera.
+
+## Volver a abrir la sala después de la carrera
+
+**Muestra «Esperando a los pilotos» solo cuando el C-Host confirme que la
+sala está abierta.** Una sala cerrada sigue cerrada incluso después de
+reiniciar el dispositivo. Con `timing.read` recibes datos de cronometraje.
+Para consultar `lobbyStatus()` y abrir la sala también necesitas `race.control`.
+
+Con `session-restart-v1` y `canRestart=true`, usa
+[`restartSession()`](#repetir-la-sesión-actual). Si la respuesta confirma
+`lobbyOpen=true`, los pilotos pueden volver a entrar. Si `canRestart=false`,
+vuelve a consultar el estado. Evita cerrar la sala por precaución.
+`closeLobby()` desconecta a todos los pilotos.
+
+Supongamos que has cerrado la sala para la siguiente carrera y `snapshot()`
+devuelve un `503 busy` confirmado antes de llamar a `openLobbyWhenReady()`.
+Aunque vuelvas a recibir datos, la sala sigue cerrada. Muestra «Sala cerrada –
+volver a intentar».
+
+### Qué debe hacer el botón «Volver a intentar»
+
+1. **Resuelve la solicitud pendiente.** Mantén el mismo cliente. Si hay una
+   solicitud en `host.pending`, ejecuta primero `await host.retryPending()`.
+   Mientras falte la respuesta, muestra «Estado de la sala desconocido» y
+   no envíes otra orden. Un error HTTP o un aviso `busy` en la página del
+   dispositivo no indica si la orden se ejecutó. Un `503 busy` confirmado
+   en la respuesta descifrada ya resuelve la solicitud. En ese caso,
+   no llames a `retryPending()`.
+2. **Comprueba que la orden sigue vigente.** Consulta `await host.lobbyStatus()`
+   y `await host.state()`. Compara el dispositivo, `bootId`, el `sessionId`
+   de dirección de carrera y `revision` con los valores esperados. Si algo
+   cambió, otro controlador dirige la carrera o hay dudas sobre la sesión,
+   muestra el estado actual y pide una nueva decisión. Respeta un cierre
+   intencionado.
+3. **Retoma el paso que falló.** Repite las consultas necesarias, como
+   `snapshot()`. Si una consulta necesaria vuelve a fallar, muestra el error
+   y detén la operación. Comprueba `canConfigure` antes de cambiar los ajustes.
+   Si la sala ya está abierta, omite la apertura. Si sigue cerrada y el
+   usuario aún quiere abrirla, llama a `await host.openLobbyWhenReady()`.
+   Solo esta llamada reintenta automáticamente la apertura tras un
+   `503 busy` confirmado.
+4. **Confirma la apertura.** Antes de invitar a los pilotos, espera a recibir
+   `open=true` en la respuesta de la sala o `lobbyOpen=true` en el estado
+   actual de la carrera. Si se cancela la espera o se agota el tiempo,
+   resuelve cualquier solicitud pendiente y vuelve a consultar el estado.
+   Si la sala sigue cerrada, ofrece «Volver a intentar».
+
+**La autorización de la salida manual es una acción independiente.** Con la
+dirección de carrera reservada, lee `const state = await host.state()` justo
+antes de autorizar la salida. Envía
+`await host.ready(true, state.revision, state.sessionId)` solo para la carrera
+elegida y si se cumple `state.lobbyOpen && state.canReady && !state.hostReady`.
+Si `canReady=false`, mantén la autorización desactivada aunque haya vencido
+el plazo. Nunca repitas una orden de salida anterior.
 
 ## Bandera amarilla y semáforo de relanzamiento
 

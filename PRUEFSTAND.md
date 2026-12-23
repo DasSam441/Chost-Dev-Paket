@@ -1,5 +1,26 @@
 # Prüfstand der Betreiberanbindung
 
+## Lobby nach einem unterbrochenen Neustart
+
+Am 23. Dezember 2026 wurden die Lobbybefehle und die Freigabebedingungen
+im Quellcode von **0.2.179 und 0.2.182** verglichen. Beide Versionen speichern
+den Lobbyzustand. In einem lokalen Test mit dem [Browsermodul](chost-client.mjs)
+und vorgegebenen Antworten bestand der [beschriebene Ablauf](README.md#nach-rennende-die-lobby-wieder-öffnen)
+alle sieben Prüffälle. Geprüft wurde die Befehlsfolge. Die Anzeigen in der
+Tabelle sind Vorgaben für die Oberfläche der Zeitnahme. Der Test lief ohne
+angeschlossenen C-Host. Die [Geräteprüfung mit 0.2.171](#c-host-02171-auf-dem-esp32-c5-mit-8-mb)
+ist separat dokumentiert.
+
+| Prüffall | Erwartetes Verhalten der Zeitnahme |
+| --- | --- |
+| `restartSession()` bestätigt `lobbyOpen=true` | Fahrer zum Beitritt auffordern. Kein zusätzliches Schließen oder Öffnen. |
+| `closeLobby()` gelingt, danach liefert `snapshot()` ein bestätigtes `503 busy` | „Lobby geschlossen“ anzeigen. Bei „Erneut versuchen“ den Zustand prüfen, die fehlende Abfrage nachholen und die weiterhin gewünschte Lobby öffnen. |
+| Die Öffnungsantwort geht verloren | Die ausstehende Anfrage mit `retryPending()` klären. Bei bestätigter Öffnung keinen zweiten Öffnungsbefehl senden. |
+| Das Öffnen liefert erst ein bestätigtes `503 busy`, dann Erfolg | `openLobbyWhenReady()` wiederholt das Öffnen auf derselben Verbindung. Erst nach Bestätigung „Auf Fahrer warten“ anzeigen. |
+| Das Zeitfenster endet und die Lobby ist noch geschlossen | Erneuten Versuch anbieten. Auch ein wieder laufender Datenstrom ist keine Bestätigung der Öffnung. |
+| Beim erneuten Versuch haben sich Lauf oder Konfiguration geändert | Den aktuellen Stand anzeigen und eine neue Entscheidung abwarten. |
+| `canReady=false` bleibt bestehen | Auch nach Ablauf der Wartezeit kein `ready(true, …)` senden. |
+
 ## C-Host 0.2.171 auf dem ESP32-C5 mit 8 MB
 
 Am 16. Dezember 2026 startete die reguläre Anwendung mit Folge 371 auf

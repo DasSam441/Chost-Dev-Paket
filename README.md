@@ -34,6 +34,11 @@ Taste genügt der Aufruf oben. Das automatische Warten gilt nur für das
 Öffnen der Lobby. Startfreigabe und „Session wiederholen“ bleiben
 eigene Aktionen.
 
+**Nach Rennende** zeige „Auf Fahrer warten“ erst, wenn der C-Host die
+offene Lobby bestätigt. Scheitert eine Abfrage nach `closeLobby()`,
+muss [„Erneut versuchen“ den unterbrochenen Ablauf fortsetzen](#nach-rennende-die-lobby-wieder-öffnen).
+Ein erneuter Verbindungsaufbau mit `timing.read` öffnet die Lobby nicht.
+
 ### Busy in der eigenen Oberfläche anzeigen
 
 Hybrid Club steuert seine eigenen Tasten. Sperre „Lobby öffnen“, solange
@@ -58,6 +63,7 @@ bei „Nochmal fahren“ und während `busy` gilt diese Regel.
 | Lobby öffnen | [`openLobbyWhenReady()`](#was-hybrid-club-anpassen-muss) wartet automatisch. `onBusy` und `signal` sind optional. |
 | Manuellen Start freigeben | Lies `await host.state()`. Prüfe `lobbyOpen`, `canReady` und `hostReady`. Bei bereits erteilter Freigabe bleibt das Zurücknehmen möglich. |
 | Versuch wiederholen | Prüfe `session-restart-v1` und `canRestart`. [`restartSession()`](#session-wiederholen) lässt die Lobby offen. Der C-Host speichert und überträgt den bisherigen Lauf. |
+| Nach dem Schließen ist eine Abfrage fehlgeschlagen | [Lobbyzustand prüfen und den Versuch fortsetzen](#nach-rennende-die-lobby-wieder-öffnen). Erst nach bestätigter Öffnung auf Fahrer warten. |
 | Verspätetes Ergebnis zuordnen | Ordne `endedSessionId` dem beendeten Messlauf zu. Für den nächsten Versuch warte auf die neue [`record.sessionId`](#laufzuordnung-nach-einem-lobby-neustart). |
 | Archiv nachladen | Bei `archive_busy` später erneut lesen. Ein laufender Archivabruf hat eine eigene Sperre. |
 
@@ -846,6 +852,8 @@ repeatButton.onclick = async () => {
 ```
 
 `repeatButton`, `showError` und `refreshDirector` stellt die Anwendung.
+Bei ausstehender Antwort muss `refreshDirector()` zuerst die
+[ursprüngliche Anfrage klären](#was-erneut-versuchen-tun-soll).
 Der C5 beendet den Versuch wie der lokale Race Monitor. Er trennt
 die Fahrer und lässt die Lobby mit den bestehenden Einstellungen
 offen. Die Fahrer treten in der Carrera-App erneut bei. Vor dem
@@ -860,8 +868,9 @@ NanoTimer-Export führen den Grund ebenfalls mit. Die Rundendaten und
 das signierte Ergebnis des gestarteten Versuchs bleiben erhalten.
 Der C5 archiviert und synchronisiert den Lauf wie gewohnt.
 
-Bei `503 busy` bleibt der bisherige Lauf aktiv. Vor einem erneuten
-Versuch prüfen, ob Lauf und Konfiguration noch dieselben sind. Bei
+Bei einem bestätigten `503 busy` auf `restartSession()` bleibt der
+bisherige Lauf aktiv. Prüfe vor einem erneuten Versuch, ob Lauf und
+Konfiguration noch dieselben sind. Bei
 `409 race_changed`, `409 race_not_running` oder
 `409 configuration_changed` den Zustand neu lesen und den alten
 Befehl nicht auf einen nachfolgenden Lauf übertragen. Verwende
@@ -1139,6 +1148,60 @@ dient nur der Klärung einer ausstehenden Antwort. `director_busy`,
 `lobby_busy` und fehlende Rechte gehen direkt an die Anwendung zurück.
 Die Funktion erteilt keine Startfreigabe. Vor `ready(true, …)` den
 aktuellen Rennzustand, die Revision und die Sitzungskennung prüfen.
+
+### Nach Rennende die Lobby wieder öffnen
+
+**„Auf Fahrer warten“ setzt eine bestätigte offene Lobby voraus.** Der
+C-Host speichert den Zustand auch über einen Neustart hinweg. Eine
+Verbindung mit `timing.read` liefert Messdaten. Für `lobbyStatus()` und
+das Öffnen braucht der Client zusätzlich `race.control`.
+
+Für eine Wiederholung mit `session-restart-v1` und `canRestart=true`
+nutze [`restartSession()`](#session-wiederholen). Bestätigt die Antwort
+`lobbyOpen=true`, können die Fahrer wieder beitreten. Bei
+`canRestart=false` lies den Zustand neu. Schließe eine offene Lobby
+nicht vorsorglich, denn `closeLobby()` trennt alle Fahrer.
+
+Angenommen, `closeLobby()` war erfolgreich und danach meldet `snapshot()`
+ein bestätigtes `503 busy`. Dann kam `openLobbyWhenReady()` noch gar
+nicht zum Einsatz. Die Lobby bleibt geschlossen, auch wenn die Zeitnahme
+wieder Daten empfängt. Zeige „Lobby geschlossen – erneut versuchen“.
+
+#### Was „Erneut versuchen“ tun soll
+
+1. **Ausstehende Antwort klären.** Verwende denselben Client. Ist
+   `host.pending` gesetzt, kläre die Anfrage zuerst mit
+   `await host.retryPending()`. Solange die Antwort aussteht, zeige
+   „Lobbyzustand unbekannt“ und sende keinen neuen Befehl. Ein HTTP-Fehler
+   oder `busy` auf der Gerätewebseite sagt nichts über den Erfolg des
+   Lobbybefehls aus. Bei einem bestätigten `503 busy` in der
+   entschlüsselten Antwort ist die Anfrage bereits abgeschlossen.
+   Verwende dafür kein `retryPending()`.
+2. **Auftrag prüfen.** Lies `await host.lobbyStatus()` und
+   `await host.state()`. Vergleiche Gerät, `bootId`, `sessionId` der
+   Rennleitung und `revision` mit dem erwarteten Stand. Bei einem Wechsel,
+   einer anderen Rennleitung oder unklarer Zuordnung zeige den aktuellen
+   Stand und fordere eine neue Entscheidung an. Eine absichtlich
+   geschlossene Lobby bleibt zu.
+3. **Beim fehlgeschlagenen Schritt fortsetzen.** Wiederhole eine noch
+   benötigte Abfrage wie `snapshot()`. Prüfe vor dem Konfigurieren
+   `canConfigure`. Scheitert eine benötigte Abfrage erneut, zeige den
+   Fehler an und halte den Vorgang an. Ist die Lobby offen, überspringe das
+   Öffnen. Ist sie geschlossen und gilt der Auftrag zum Öffnen noch,
+   rufe `await host.openLobbyWhenReady()` auf. Nur dieser Aufruf
+   wiederholt das Öffnen bei bestätigtem `503 busy` automatisch.
+4. **Öffnung bestätigen.** Erst bei `open=true` in der Lobbyantwort
+   oder `lobbyOpen=true` im aktuellen Rennzustand können Fahrer beitreten.
+   Nach Abbruch oder Zeitablauf kläre ausstehende Antworten und lies den
+   Zustand erneut. Bleibt die Lobby zu, biete „Erneut versuchen“ an.
+
+**Die manuelle Startfreigabe ist ein eigener Schritt.** Lies bei
+reservierter Rennleitung unmittelbar davor `const state = await host.state()`.
+Sende `await host.ready(true, state.revision, state.sessionId)` nur für
+den gewählten Lauf und nur bei
+`state.lobbyOpen && state.canReady && !state.hostReady`.
+Bei `canReady=false` bleibt die Freigabe auch nach Ablauf der Wartezeit
+gesperrt. Wiederhole keinen alten Startbefehl.
 
 ## Fahrzeugabfrage nach Carrera-Benutzer-ID ab 0.2.130
 
@@ -1437,7 +1500,7 @@ Handymodell. Dafür werden keine Messwerte erfunden.
 | `authentication_failed` | Hostkennwort erneut abfragen, keine endlosen Versuche |
 | `readers_full` | Doppelte Verbindungen und offene Ansichten prüfen. Keine parallelen Neuverbindungen starten. |
 | `busy` | Sitzung beibehalten. Bei bestätigtem `503 busy` wartet `openLobbyWhenReady()` vor dem nächsten Öffnungsversuch. Vor Start oder Wiederholung den aktuellen Zustand prüfen. |
-| `director_busy` | Andere Rennleitung aktiv; weiter lesen, nicht automatisch übernehmen |
+| `director_busy` | Andere Rennleitung aktiv. Weiter lesen und keine automatische Übernahme versuchen. |
 | `configuration_changed`, `race_changed` | Gerätezustand neu lesen und Benutzerentscheidung erneuern |
 | `configuration_requires_idle` | Explizit vormerken oder Leerlauf abwarten |
 | `sequence_conflict`, `sequence_replayed`, `invalid_proof` | Kanalzustand oder Manipulation prüfen, keine Befehlsfolge erfinden |
@@ -1457,6 +1520,9 @@ Vor Freigabe einer Betreiberintegration prüfen:
    stimmen mit dem bestätigten ESP-Zustand überein.
 5. Unterbrechungen und Bootwechsel sind sichtbar. Wiederaufgenommene Messungen
    werden anhand ihrer Kennung genau einmal gebucht. Datenlücken bleiben sichtbar.
+6. Nach einem Fehler zwischen Schließen und Öffnen zeigt die Zeitnahme
+   den tatsächlichen Lobbyzustand. Prüfe [die Fälle für „Erneut versuchen“](PRUEFSTAND.md#lobby-nach-einem-unterbrochenen-neustart)
+   einschließlich einer ausgebliebenen Antwort und gesperrter Startfreigabe.
 
 Die Projektprüfungen vergleichen unabhängige Kryptographieimplementierungen
 und verwenden für die lokale Geräteprüfung einen vorübergehenden Testaussteller.

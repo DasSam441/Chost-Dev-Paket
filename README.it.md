@@ -23,6 +23,11 @@ la connessione, la lobby e la gara. Una richiesta già inviata può ancora
 aprire la lobby. Controlla poi lo stato della lobby.
 [Esempio facoltativo in tedesco](README.md#optional-warten-abbrechen)
 
+**Dopo la gara**, mostra «In attesa dei piloti» solo quando il dispositivo
+conferma che la lobby è aperta. Se una lettura fallisce dopo `closeLobby()`,
+[«Riprova» deve riprendere l’operazione interrotta](#riaprire-la-lobby-dopo-la-gara).
+Riconnettendosi con `timing.read`, la lobby rimane chiusa.
+
 ### Una connessione condivisa
 
 **Usa una sola connessione in diretta per C-Host nella tua applicazione di cronometraggio.**
@@ -138,6 +143,59 @@ e lascia aperta la lobby con le stesse impostazioni. I piloti rientrano
 dall’app Carrera. La risposta include `endedSessionId` e `lobbyOpen`.
 In caso di `503 busy`, controlla sessione e configurazione prima di
 riprovare. Non ripetere il comando su una nuova gara.
+
+## Riaprire la lobby dopo la gara
+
+**Mostra «In attesa dei piloti» solo quando il C-Host conferma che la lobby
+è aperta.** Una lobby chiusa rimane tale anche dopo il riavvio del dispositivo.
+Con `timing.read` ricevi i dati del cronometraggio. Per consultare
+`lobbyStatus()` e aprire la lobby serve anche `race.control`.
+
+Con `session-restart-v1` e `canRestart=true`, usa
+[`restartSession()`](#ripetere-la-sessione-in-corso). Se la risposta conferma
+`lobbyOpen=true`, i piloti possono rientrare. Se `canRestart=false`, rileggi
+lo stato. Evita di chiudere la lobby per precauzione. `closeLobby()`
+disconnette tutti i piloti.
+
+Supponiamo che tu abbia chiuso la lobby per la gara successiva e che
+`snapshot()` restituisca un `503 busy` confermato prima della chiamata a
+`openLobbyWhenReady()`. Anche se riprendi a ricevere dati, la lobby rimane
+chiusa. Mostra «Lobby chiusa – riprova».
+
+### Come deve funzionare il pulsante «Riprova»
+
+1. **Verifica la richiesta in sospeso.** Mantieni lo stesso client. Se
+   `host.pending` contiene una richiesta, esegui prima `await host.retryPending()`.
+   Finché manca la risposta, mostra «Stato della lobby sconosciuto» e non
+   inviare altri comandi. Un errore HTTP o un avviso `busy` sulla pagina del
+   dispositivo non indica se il comando è riuscito. Un `503 busy` confermato
+   nella risposta decifrata conclude la richiesta. In questo caso,
+   non chiamare `retryPending()`.
+2. **Controlla che il comando sia ancora valido.** Leggi `await host.lobbyStatus()`
+   e `await host.state()`. Confronta il dispositivo, `bootId`, il `sessionId`
+   della direzione gara e `revision` con i valori previsti. Se qualcosa è
+   cambiato, un altro operatore ha il controllo o la sessione è incerta,
+   mostra lo stato attuale e chiedi una nuova decisione. Rispetta una
+   chiusura intenzionale.
+3. **Riprendi dal passaggio non riuscito.** Ripeti le letture ancora necessarie,
+   come `snapshot()`. Se una lettura necessaria fallisce di nuovo, mostra
+   l’errore e fermati. Verifica `canConfigure` prima di modificare le impostazioni.
+   Se la lobby è già aperta, salta l’apertura. Se è chiusa e l’utente vuole
+   ancora aprirla, chiama `await host.openLobbyWhenReady()`. Solo questa
+   chiamata ritenta automaticamente l’apertura dopo un `503 busy` confermato.
+4. **Conferma l’apertura.** Prima di invitare i piloti a rientrare, attendi
+   `open=true` nella risposta della lobby oppure `lobbyOpen=true` nello
+   stato attuale della gara. Se l’attesa viene annullata o scade, verifica
+   le eventuali richieste in sospeso e rileggi lo stato. Se la lobby è ancora
+   chiusa, proponi «Riprova».
+
+**L’autorizzazione alla partenza manuale è un’azione separata.** Con la
+direzione gara riservata, leggi `const state = await host.state()` subito
+prima di autorizzare la partenza. Invia
+`await host.ready(true, state.revision, state.sessionId)` solo per la gara
+scelta e solo se vale `state.lobbyOpen && state.canReady && !state.hostReady`.
+Se `canReady=false`, mantieni disabilitata l’autorizzazione anche dopo la
+scadenza del tempo di attesa. Non ripetere mai un vecchio comando di partenza.
 
 ## Bandiera gialla e semaforo di ripartenza
 

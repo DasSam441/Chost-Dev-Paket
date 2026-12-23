@@ -22,6 +22,11 @@ It prevents further attempts and leaves the connection, lobby and race
 alone. A request already sent may still open the lobby. Check the lobby
 status afterwards. [Optional example in German](README.md#optional-warten-abbrechen)
 
+**After a race**, show “Waiting for drivers” only when the host confirms
+the lobby is open. If a read fails after `closeLobby()`,
+[Retry must resume the interrupted operation](#reopening-the-lobby-after-a-race).
+Reconnecting with `timing.read` leaves the lobby closed.
+
 ### Sharing the live connection
 
 **Use one live connection per C-Host for your timing application.**
@@ -129,6 +134,55 @@ with the same settings. Drivers rejoin in the Carrera app. The reply
 includes `endedSessionId` and `lobbyOpen`. If the host replies `503 busy`,
 check the revision and session again before retrying. Never repeat the
 command on a new race.
+
+## Reopening the lobby after a race
+
+**Show “Waiting for drivers” only after the host confirms the lobby is open.**
+The C-Host remembers a closed lobby across reboots. A connection with
+`timing.read` can receive timing data. Both `lobbyStatus()` and opening
+the lobby also require `race.control`.
+
+With `session-restart-v1` and `canRestart=true`, use
+[`restartSession()`](#repeat-the-current-session). If the reply confirms
+`lobbyOpen=true`, drivers can rejoin. If `canRestart=false`, read the state
+again. Avoid closing an open lobby as a fallback. `closeLobby()` disconnects
+all drivers.
+
+You closed the lobby for the next run. Then `snapshot()`
+returned a confirmed `503 busy` before you called `openLobbyWhenReady()`.
+The lobby stays closed even if timing data resumes. Show “Lobby closed – retry”.
+
+### What the Retry button should do
+
+1. **Resolve any unanswered request.** Keep the same client. If `host.pending`
+   is set, call `await host.retryPending()` first. While the outcome is
+   unknown, show “Lobby status unknown” and send no new command. An HTTP
+   error or `busy` on the device web page cannot tell you whether the lobby
+   command succeeded. A confirmed `503 busy` in the decrypted reply
+   completes the request. Do not call `retryPending()` for it.
+2. **Check the request still applies.** Read `await host.lobbyStatus()` and
+   `await host.state()`. Compare the device, `bootId`, race control
+   `sessionId` and `revision` with the expected values. If they changed,
+   another controller is in charge or the intended run is unclear, show the
+   current state and ask for a new decision. Leave a deliberately closed
+   lobby closed.
+3. **Resume at the failed step.** Repeat any required read such as
+   `snapshot()`. If a required read fails again, show the error and stop.
+   Check `canConfigure` before changing settings. Skip opening
+   if the lobby is already open. If it is closed and the user still wants
+   it open, call `await host.openLobbyWhenReady()`. Only this call retries
+   opening automatically after a confirmed `503 busy`.
+4. **Confirm the result.** Wait for `open=true` in the lobby response or
+   `lobbyOpen=true` in the current race state before inviting drivers back.
+   After cancellation or timeout, resolve any pending reply and check again.
+   If the lobby is still closed, offer “Retry”.
+
+**Manual start authorization is a separate action.** While holding race
+control, read `const state = await host.state()` immediately beforehand.
+Send `await host.ready(true, state.revision, state.sessionId)` only for the
+selected run when `state.lobbyOpen && state.canReady && !state.hostReady`.
+If `canReady=false`, keep authorization disabled even after a timeout.
+Never replay an old start command.
 
 ## Yellow flag and restart lights
 
