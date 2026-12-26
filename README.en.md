@@ -1,5 +1,18 @@
 # C-Host developer guide – English
 
+## Timing with C-Host 0.2.186
+
+[Test report in German](PRUEFSTAND.md) · [Browser module](chost-client.mjs) · [N-016 specification in German](N-016-BETREIBER-RENNLEITUNG.md)
+
+The interface stays on **chost-timing v2**. The existing browser module and backend example remain compatible.
+
+- **Race.** Keep grid order until the first scored lap. A crossing with `lap: 0` sets the timing reference. Neither that crossing nor a change in `trackPosition` counts as a lap.
+- **Practice.** Rank by the fastest scored lap including that lap’s penalty. Grid order breaks ties. Practice results omit drivers without a scored lap.
+- **Corrections.** On `lap-correction`, replace the measurement identified by `measurementId` and count the lap once. Use `results[].position` from the latest verified final result for the same session. `bestMs` is the fastest raw lap. Do not add the sum of all penalties to it.
+- **Limits.** A scored lap can take 1 to 86,400,000 ms. The host stores up to 1,024 lap records per driver.
+
+For example, a lap of 8,000 ms with a 500 ms penalty scores 8,500 ms. A clean lap of 8,300 ms wins. Sorting by `bestMs` alone can reverse the order.
+
 ## New in 0.2.171
 
 ### What Hybrid Club needs to change

@@ -4,6 +4,19 @@
 
 [C-Host-Adressen des angemeldeten SilentServer-Nutzers per mTLS abrufen](HOST-VERKNUEPFUNG.md)
 
+## Zeitnahme mit C-Host 0.2.186
+
+[Prüfstand auf dem C5](PRUEFSTAND.md) · [Browsermodul](chost-client.mjs) · [Vertrag N-016](N-016-BETREIBER-RENNLEITUNG.md)
+
+Der Anschluss bleibt bei **chost-timing v2**. Das bisherige Browsermodul und das Backend-Beispiel bleiben kompatibel.
+
+- **Rennen.** Die Startreihenfolge bleibt bis zur ersten gewerteten Runde bestehen. Eine Überfahrt mit `lap: 0` setzt die Messreferenz. Weder diese Überfahrt noch ein Wechsel von `trackPosition` zählt als Runde. Übernehmt die Platzierung aus dem bestätigten Ergebnis.
+- **Training.** Die schnellste gewertete Einzelrunde einschließlich ihrer eigenen Strafe entscheidet. Bei Gleichstand zählt der Startplatz. Fahrer ohne gewertete Runde fehlen im Trainingsergebnis der externen Zeitnahme.
+- **Korrekturen.** Ersetzt bei `lap-correction` die Messung mit der passenden `measurementId`. Zählt die Runde einmal. Für die Schlusswertung gilt `results[].position` aus dem letzten verifizierten Abschluss desselben Laufs. `bestMs` ist die schnellste reine Rundenzeit. Die gesamte Strafsumme gehört nicht auf diese Einzelzeit.
+- **Zeitgrenzen.** Eine bestätigte Runde kann 1 bis 86.400.000 ms dauern. Der Host erfasst höchstens 1.024 Rundensätze je Fahrer.
+
+Beispiel für das Training. Eine Runde mit 8.000 ms Fahrzeit und 500 ms Strafe zählt als 8.500 ms. Eine straflose Runde mit 8.300 ms ist schneller. Wer nur nach `bestMs` sortiert, kann die Reihenfolge vertauschen.
+
 ## Neu in 0.2.171
 
 [Browsermodul](chost-client.mjs) · [Prüfstand auf dem C5](PRUEFSTAND.md) · [Vertrag N-016](N-016-BETREIBER-RENNLEITUNG.md)
@@ -124,7 +137,7 @@ Verwende für den Test den `timingUrl` deines C-Hosts. HTTP 200 mit Geräte-JSON
 [Gespeicherte Läufe vom C-Host lesen](#gespeicherte-läufe-vom-c-host-lesen)
 
 Entwicklerdokumentation für den ESP32-C5. Der Anschluss verwendet
-**chost-timing v2**. Geprüfter Stand dieser Anleitung ist C-Host **0.2.171**.
+**chost-timing v2**. Geprüfter Stand dieser Anleitung ist C-Host **0.2.186**.
 Die jeweiligen Mindestversionen stehen bei den Funktionen. Raumsteuerung ist ab Firmware **0.2.92**, die Umschaltung des ESP-Betriebsmodus ab **0.2.93** verfügbar.
 Ab **0.2.95** kann der ESP32 Ereignisse über einen verschlüsselten Live-Kanal
 direkt an die Zeitnahme senden. Ab **0.2.96** enthält jedes neue
@@ -1358,7 +1371,7 @@ In `history`/`recover` steht er direkt im Array `events`, im v2-Abruf unter `rec
 | --- | --- |
 | `driver` | `driver`: Profil vollständig aktualisieren; `connected:false` ist Trennung, kein Löschen seiner Runden |
 | `crossing` mit `lap:0` | `driver`, `durationMs:null`, `penaltyMs:0`; erste Messreferenz, keine abgeschlossene Runde |
-| `crossing` mit `lap>=1` | `driver`, `lap` (bis 100000 im Nachrichtenschema), `durationMs`, `penaltyMs`; bestätigte Runde. Rundenzeit 1..1800000 ms, Strafe 0..86400000 ms. Der aktuelle Host hält höchstens 1024 Rundensätze je Fahrer |
+| `crossing` mit `lap>=1` | `driver`, `lap` (bis 100000 im Nachrichtenschema), `durationMs`, `penaltyMs`; bestätigte Runde. Rundenzeit 1..86400000 ms, Strafe 0..86400000 ms. Der aktuelle Host hält höchstens 1024 Rundensätze je Fahrer |
 | `lap-correction` | `driver`, `measurementId`, `durationMs`, `penaltyMs`; vorhandene Messung mit dieser Kennung ersetzen. Enthält kein neues `lap`-Feld und erhöht nicht die Rundenzahl |
 | `session`, `state:"running"` | Beginn des laufenden Laufs |
 | `session`, `state:"finished"` | `results`: vollständige Ergebnisliste, höchstens 16 Zeilen; kann bei später Korrektur erneut kommen und ersetzt den bisherigen Ergebnisstand |

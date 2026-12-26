@@ -1,5 +1,18 @@
 # Guía de integración de C-Host – Español
 
+## Cronometraje con C-Host 0.2.186
+
+[Pruebas en alemán](PRUEFSTAND.md) · [Módulo del navegador](chost-client.mjs) · [Especificación N-016 en alemán](N-016-BETREIBER-RENNLEITUNG.md)
+
+La interfaz sigue usando **chost-timing v2**. El módulo del navegador y el ejemplo de backend actuales siguen siendo compatibles.
+
+- **Carrera.** Mantén el orden de salida hasta la primera vuelta válida. El paso con `lap: 0` fija la referencia de tiempo. Ni ese paso ni un cambio de `trackPosition` cuentan como vuelta.
+- **Entrenamiento.** Decide la vuelta válida más rápida con la penalización de esa vuelta. En caso de empate cuenta la posición de salida. El resultado de entrenamiento excluye a quienes no tengan vueltas válidas.
+- **Correcciones.** Al recibir `lap-correction`, sustituye la medición indicada por `measurementId` y cuenta la vuelta una sola vez. Usa `results[].position` del último resultado final verificado de la misma sesión. `bestMs` es el mejor tiempo sin penalizaciones. No le sumes todas las penalizaciones.
+- **Límites.** Una vuelta válida puede durar de 1 a 86.400.000 ms. El host guarda hasta 1.024 registros de vuelta por piloto.
+
+Por ejemplo, una vuelta de 8.000 ms con 500 ms de penalización cuenta como 8.500 ms. Gana una vuelta limpia de 8.300 ms. Ordenar solo por `bestMs` puede invertir la clasificación.
+
 ## Novedades de 0.2.171
 
 ### Qué debe cambiar Hybrid Club

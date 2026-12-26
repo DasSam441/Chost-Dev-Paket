@@ -1,5 +1,18 @@
 # Guida per sviluppatori C-Host – Italiano
 
+## Cronometraggio con C-Host 0.2.186
+
+[Test in tedesco](PRUEFSTAND.md) · [Modulo per il browser](chost-client.mjs) · [Specifica N-016 in tedesco](N-016-BETREIBER-RENNLEITUNG.md)
+
+L’interfaccia continua a usare **chost-timing v2**. Il modulo per il browser e l’esempio di backend restano compatibili.
+
+- **Gara.** Mantieni l’ordine di partenza fino al primo giro valido. Il passaggio con `lap: 0` fissa il riferimento cronometrico. Né quel passaggio né un cambio di `trackPosition` contano come giro.
+- **Allenamento.** Vale il giro valido più veloce, inclusa la penalità di quel giro. A parità di tempo decide la posizione di partenza. I piloti senza giri validi sono esclusi dal risultato dell’allenamento.
+- **Correzioni.** Quando arriva `lap-correction`, sostituisci la misurazione indicata da `measurementId` e conta il giro una sola volta. Usa `results[].position` dell’ultimo risultato finale verificato della stessa sessione. `bestMs` è il miglior tempo senza penalità. Non aggiungere a quel tempo la somma delle penalità.
+- **Limiti.** Un giro valido può durare da 1 a 86.400.000 ms. L’host conserva fino a 1.024 registrazioni di giro per pilota.
+
+Per esempio, un giro di 8.000 ms con 500 ms di penalità vale 8.500 ms. Vince un giro senza penalità di 8.300 ms. Ordinare solo per `bestMs` può invertire la classifica.
+
 ## Novità della versione 0.2.171
 
 ### Cosa deve modificare Hybrid Club

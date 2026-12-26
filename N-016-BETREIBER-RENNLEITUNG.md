@@ -1,6 +1,9 @@
 # N-016: Betreiberzertifikate und direkte ESP32-Rennleitung
 
-Geprüfter Geräteanschluss ist C-Host **0.2.171**. Der
+Für C-Host **0.2.186** wurde die Geräteauskunft über
+`GET /timing/v2/info` am Standard-C5 mit dem Browsermodul geprüft.
+Der letzte hier dokumentierte vollständige Gerätetest mit
+Betreiberfreigabe lief mit **0.2.171**. Der
 zertifizierte Timing-v2-Anschluss ist seit Firmware **0.2.60** verfügbar.
 Serverbetrieb und echte Zertifikats-/C5-Gegenprüfung sind seit dem
 15. November 2026 beidseitig bestätigt. Die direkte Anbieterzulassung folgt

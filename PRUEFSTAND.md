@@ -1,5 +1,30 @@
 # Prüfstand der Betreiberanbindung
 
+## C-Host 0.2.186 auf dem ESP32-C5 mit 8 MB
+
+Am 26. Dezember 2026 lief der lokale Stand mit Folge 386 auf dem Standard-C5.
+Die Prüffassung speicherte die Versionszähler des Updaters getrennt.
+Das [Browsermodul](chost-client.mjs) las unter Node.js die reale Antwort von
+`GET /timing/v2/info` im lokalen Netzwerk. Der C5 meldete Firmware
+`0.2.186`, Protokoll `chost-timing`, Version 2 und 15 Funktionen, darunter
+`event-stream-v1`, `lap-preview-v1`, `signed-results-v1`,
+`session-restart-v1`, `lobby-control-v1` und `run-archive-v1`.
+
+Die folgenden Prüfungen liefen mit lokalen Testdaten.
+
+- Die Firmwaretests bestätigten Runden mit 1.800, 1.801, 3.600 und 3.601
+  Sekunden sowie den anschließenden regulären Lauf. Der Eventprüfer
+  akzeptiert pro gewerteter Runde 1 bis 86.400.000 ms.
+- Die Tests des Browsermoduls prüften unter anderem das Fortsetzen des
+  Ereignisstroms, die Zuordnung vorläufiger Runden, Archivabrufe und die
+  Verifikation signierter Abschlüsse einschließlich Korrekturen.
+
+Der Geräteabruf prüfte die öffentliche Auskunft. Für diesen Stand gab es
+keinen neuen Durchlauf mit Betreiberzertifikat, echter Rennsteuerung
+oder einem Upload ins öffentliche Archiv. Die frühere zertifizierte
+Geräteprüfung ist unter [0.2.171](#c-host-02171-auf-dem-esp32-c5-mit-8-mb)
+dokumentiert.
+
 ## Lobby nach einem unterbrochenen Neustart
 
 Am 23. Dezember 2026 wurden die Lobbybefehle und die Freigabebedingungen
