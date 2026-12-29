@@ -1,5 +1,21 @@
 # C-Host developer guide – English
 
+## Wi-Fi start lights over UDP unicast · 0.2.187
+
+[Full protocol in German](WLAN-STARTAMPEL.md) · [ESP32 receiver](ChostAmpel/ChostAmpel.ino)
+
+Save one receiver IPv4 address under **Timing → WLAN-Startampel** (`/track-light`). On a trusted local subnet the host sends one JSON object per datagram to UDP port `5017`. Commands are `prepare`, `red`, `yellow`, `green` and `off`. The colour test starts only after successful preparation.
+
+```json
+{"type":"chost.light","v":1,"boot":123,"seq":1,"color":"prepare","time":1800000000}
+```
+
+Reply from port `5017` to the sender’s IP address and actual source port. Echo `boot` and `seq`. Send `stage: 3` when ready or after applying the command, or `stage: 4` on failure. For duplicate commands repeat the reply without applying the command again. The host can retry after 100 and 200 ms. The `time` field is Unix time in seconds. Use `boot` and `seq` for ordering. This channel carries no driver or lap data.
+
+```json
+{"type":"chost.ack","v":1,"boot":123,"seq":1,"stage":3}
+```
+
 ## Timing with C-Host 0.2.187
 
 When automatic start is selected on the host, external race control still reports `configuration.race.mode = "race"`. Start preparation begins as soon as all drivers present are ready. One driver is enough. Vehicle confirmation is still required.

@@ -4,6 +4,22 @@
 
 [C-Host-Adressen des angemeldeten SilentServer-Nutzers per mTLS abrufen](HOST-VERKNUEPFUNG.md)
 
+## WLAN-Startampel per UDP-Unicast · 0.2.187
+
+[Paketformat, Antworten und Fehlersuche](WLAN-STARTAMPEL.md) · [ESP32-Empfänger](ChostAmpel/ChostAmpel.ino)
+
+Unter **Zeitnahme → WLAN-Startampel** (`/track-light`) speichert ihr eine Ziel-IP. Der C-Host sendet `prepare`, `red`, `yellow`, `green` und `off` an UDP-Port `5017`. Für den Farbtest muss der Empfänger zuerst `prepare` bestätigen.
+
+```json
+{"type":"chost.light","v":1,"boot":123,"seq":1,"color":"prepare","time":1800000000}
+```
+
+Der Empfänger antwortet von Port `5017` an IP und Quellport des Absenders. Übernehmt `boot` und `seq` aus dem jeweiligen Befehl. Sendet `stage: 3` nach erfolgreicher Übernahme oder `stage: 4` bei Fehler. Führt einen doppelt empfangenen Befehl nur einmal aus.
+
+```json
+{"type":"chost.ack","v":1,"boot":123,"seq":1,"stage":3}
+```
+
 ## Zeitnahme mit C-Host 0.2.187
 
 Bei einem lokal eingestellten Automatikstart zeigt die externe Rennleitung weiter `configuration.race.mode = "race"`. Sobald alle anwesenden Fahrer bereit sind, beginnt die Startvorbereitung. Ein Fahrer genügt. Die Fahrzeugbestätigung bleibt erforderlich.

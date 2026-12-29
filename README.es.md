@@ -1,5 +1,21 @@
 # Guía de integración de C-Host – Español
 
+## Semáforo wifi por unicast UDP · 0.2.187
+
+[Protocolo completo en alemán](WLAN-STARTAMPEL.md) · [Receptor ESP32](ChostAmpel/ChostAmpel.ino)
+
+Guarda una dirección IPv4 en **Cronometraje → WLAN-Startampel** (`/track-light`). El host envía un objeto JSON por datagrama al puerto UDP `5017` en la misma subred local de confianza. Los comandos son `prepare`, `red`, `yellow`, `green` y `off`. La prueba de colores empieza al confirmar la preparación.
+
+```json
+{"type":"chost.light","v":1,"boot":123,"seq":1,"color":"prepare","time":1800000000}
+```
+
+Responde desde el puerto `5017` a la IP y al puerto de origen del remitente. Copia `boot` y `seq`. Envía `stage: 3` cuando el receptor esté listo o haya aplicado el comando, o `stage: 4` si falla. Ante un duplicado, repite la respuesta sin ejecutar otra vez el comando. El host puede repetir el envío a los 100 y 200 ms. El campo `time` indica la hora Unix en segundos. Usa `boot` y `seq` para el orden. Este canal no incluye datos de pilotos ni de vueltas.
+
+```json
+{"type":"chost.ack","v":1,"boot":123,"seq":1,"stage":3}
+```
+
 ## Cronometraje con C-Host 0.2.187
 
 Cuando se selecciona la salida automática en el host, la dirección de carrera externa sigue mostrando `configuration.race.mode = "race"`. La preparación de la salida empieza cuando todos los pilotos presentes están listos. Basta con un piloto. Sigue siendo necesario confirmar el coche.

@@ -1,5 +1,14 @@
 # Prüfstand der Betreiberanbindung
 
+## WLAN-Startampel · C-Host 0.2.187
+
+[Empfänger für den ESP32](ChostAmpel/ChostAmpel.ino) und [UDP-Protokoll](WLAN-STARTAMPEL.md).
+Das Sendeformat der Firmware und die fünf JSON-Beispiele wurden abgeglichen.
+Die Empfangslogik wurde mit allen fünf Befehlen, Wiederholungen, alten
+Sequenznummern, Kennungswechseln und Fehlerantworten geprüft. Der Sketch
+kompiliert für ESP32-C5 mit 8 MB, Arduino-ESP32 3.3.12 und ArduinoJson 7.4.3.
+Der Beispielsketch wurde nicht an einer realen LED-Anzeige erprobt.
+
 ## C-Host 0.2.187 auf dem ESP32-C5 mit 8 MB
 
 Das [Browsermodul](chost-client.mjs) hat über `GET /timing/v2/info`
