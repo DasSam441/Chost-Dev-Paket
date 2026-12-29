@@ -1,5 +1,11 @@
 # C-Host developer guide – English
 
+## Timing with C-Host 0.2.187
+
+When automatic start is selected on the host, external race control still reports `configuration.race.mode = "race"`. Start preparation begins as soon as all drivers present are ready. One driver is enough. Vehicle confirmation is still required.
+
+Read the current state before releasing the start. If `canReady=false`, do not send `ready`. To change only the lap count, omit `mode` from the configuration patch. Explicitly sending `mode: "race"` switches back to manual release. Only the local host can select `mode: "automatic"`.
+
 ## Timing with C-Host 0.2.186
 
 [Test report in German](PRUEFSTAND.md) · [Browser module](chost-client.mjs) · [N-016 specification in German](N-016-BETREIBER-RENNLEITUNG.md)

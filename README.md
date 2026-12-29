@@ -4,6 +4,12 @@
 
 [C-Host-Adressen des angemeldeten SilentServer-Nutzers per mTLS abrufen](HOST-VERKNUEPFUNG.md)
 
+## Zeitnahme mit C-Host 0.2.187
+
+Bei einem lokal eingestellten Automatikstart zeigt die externe Rennleitung weiter `configuration.race.mode = "race"`. Sobald alle anwesenden Fahrer bereit sind, beginnt die Startvorbereitung. Ein Fahrer genügt. Die Fahrzeugbestätigung bleibt erforderlich.
+
+Lest vor einer Freigabe den aktuellen Zustand. Bei `canReady=false` sendet ihr kein `ready`. Wenn ihr etwa nur die Rundenzahl ändern wollt, lasst `mode` im Änderungsauftrag weg. Mit `mode: "race"` schaltet ihr auf manuelle Startfreigabe zurück. `mode: "automatic"` lässt sich nur lokal wählen.
+
 ## Zeitnahme mit C-Host 0.2.186
 
 [Prüfstand auf dem C5](PRUEFSTAND.md) · [Browsermodul](chost-client.mjs) · [Vertrag N-016](N-016-BETREIBER-RENNLEITUNG.md)
@@ -137,7 +143,7 @@ Verwende für den Test den `timingUrl` deines C-Hosts. HTTP 200 mit Geräte-JSON
 [Gespeicherte Läufe vom C-Host lesen](#gespeicherte-läufe-vom-c-host-lesen)
 
 Entwicklerdokumentation für den ESP32-C5. Der Anschluss verwendet
-**chost-timing v2**. Geprüfter Stand dieser Anleitung ist C-Host **0.2.186**.
+**chost-timing v2**. Geprüfter Stand dieser Anleitung ist C-Host **0.2.187**.
 Die jeweiligen Mindestversionen stehen bei den Funktionen. Raumsteuerung ist ab Firmware **0.2.92**, die Umschaltung des ESP-Betriebsmodus ab **0.2.93** verfügbar.
 Ab **0.2.95** kann der ESP32 Ereignisse über einen verschlüsselten Live-Kanal
 direkt an die Zeitnahme senden. Ab **0.2.96** enthält jedes neue

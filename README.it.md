@@ -1,5 +1,11 @@
 # Guida per sviluppatori C-Host – Italiano
 
+## Cronometraggio con C-Host 0.2.187
+
+Se si seleziona la partenza automatica sull’host, la direzione gara esterna continua a indicare `configuration.race.mode = "race"`. La preparazione della partenza inizia appena tutti i piloti presenti sono pronti. Basta un pilota. La conferma della vettura resta obbligatoria.
+
+Leggi lo stato attuale prima di autorizzare la partenza. Se `canReady=false`, non inviare `ready`. Per modificare solo il numero di giri, ometti `mode` dalla richiesta di configurazione. Se invii `mode: "race"`, torni all’autorizzazione manuale. Puoi scegliere `mode: "automatic"` solo sull’host locale.
+
 ## Cronometraggio con C-Host 0.2.186
 
 [Test in tedesco](PRUEFSTAND.md) · [Modulo per il browser](chost-client.mjs) · [Specifica N-016 in tedesco](N-016-BETREIBER-RENNLEITUNG.md)

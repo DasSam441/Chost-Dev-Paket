@@ -1,5 +1,24 @@
 # Prüfstand der Betreiberanbindung
 
+## C-Host 0.2.187 auf dem ESP32-C5 mit 8 MB
+
+Das [Browsermodul](chost-client.mjs) hat über `GET /timing/v2/info`
+am Standard-C5 Firmware `0.2.187` (Folge 387), `chost-timing` v2 und
+15 Funktionen abgefragt. Die Prüffassung führte die Versionszähler des
+Updaters getrennt.
+
+Mit einem und zwei Prüfclients gelangen vier automatische Starts und
+ein manueller Start. Bei diesen Läufen waren die Aufzeichnung und der
+Versand an die WLAN-Ampel ausgeschaltet. Die Tests der externen
+Rennleitung mit lokalen Prüfdaten bestätigten die Ausgabe von `race`,
+den Erhalt der Startart bei einer Änderung der Rundenzahl und die
+Rückkehr zur manuellen Freigabe bei ausdrücklicher Wahl von `race`.
+Die externe Auswahl von `automatic` wurde abgelehnt.
+
+Die Tests des Browsermoduls mit lokalen Prüfdaten bestanden. Die letzte
+vollständige Prüfung mit Betreiberzertifikat am Gerät ist unter
+[0.2.171](#c-host-02171-auf-dem-esp32-c5-mit-8-mb) dokumentiert.
+
 ## C-Host 0.2.186 auf dem ESP32-C5 mit 8 MB
 
 Am 26. Dezember 2026 lief der lokale Stand mit Folge 386 auf dem Standard-C5.

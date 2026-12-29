@@ -1,5 +1,11 @@
 # Guía de integración de C-Host – Español
 
+## Cronometraje con C-Host 0.2.187
+
+Cuando se selecciona la salida automática en el host, la dirección de carrera externa sigue mostrando `configuration.race.mode = "race"`. La preparación de la salida empieza cuando todos los pilotos presentes están listos. Basta con un piloto. Sigue siendo necesario confirmar el coche.
+
+Consulta el estado actual antes de autorizar la salida. Si `canReady=false`, no envíes `ready`. Para cambiar solo el número de vueltas, omite `mode` en la solicitud de configuración. Si envías `mode: "race"`, vuelves a la autorización manual. Solo puedes elegir `mode: "automatic"` en el host local.
+
 ## Cronometraje con C-Host 0.2.186
 
 [Pruebas en alemán](PRUEFSTAND.md) · [Módulo del navegador](chost-client.mjs) · [Especificación N-016 en alemán](N-016-BETREIBER-RENNLEITUNG.md)

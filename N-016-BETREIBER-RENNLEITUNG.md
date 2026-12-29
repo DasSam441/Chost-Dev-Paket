@@ -1,6 +1,6 @@
 # N-016: Betreiberzertifikate und direkte ESP32-Rennleitung
 
-Für C-Host **0.2.186** wurde die Geräteauskunft über
+Für C-Host **0.2.187** wurde die Geräteauskunft über
 `GET /timing/v2/info` am Standard-C5 mit dem Browsermodul geprüft.
 Der letzte hier dokumentierte vollständige Gerätetest mit
 Betreiberfreigabe lief mit **0.2.171**. Der
