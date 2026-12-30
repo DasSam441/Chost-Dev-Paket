@@ -2,7 +2,22 @@
 
 **Deutsch** · [English](README.en.md) · [Español](README.es.md) · [Italiano](README.it.md)
 
-[C-Host-Adressen des angemeldeten SilentServer-Nutzers per mTLS abrufen](HOST-VERKNUEPFUNG.md)
+## HTTPS-Adresse über Discord oder ein anderes SilentServer-Konto
+
+[Vom Portal-Login zur HTTPS-Adresse](HOST-VERKNUEPFUNG.md) · [Geräteauswahl im Browser](timing-address.mjs) · [Verbindung testen](#schnelltest-über-ipv6-und-https)
+
+Das Betreiberzertifikat (`.p12`) weist euer Backend aus. Der Nutzer meldet
+sich bei SilentServer etwa über Discord oder Google mit dem Konto an, dem
+der C-Host unter **Meine Hosts** zugeordnet ist. Ein Discord-Login auf eurer
+Seite allein reicht dafür nicht. Eine Suche nach fremden Discord-IDs ist
+über diese Schnittstelle nicht vorgesehen.
+
+Euer Backend sendet `start`, `exchange` und `list` über mTLS an
+`POST https://silentserver.eu:47890/chost/api/v1/operators/timing-host`.
+Der Nutzer wählt eine `hostId`. Der Browser verwendet die aktuelle `timingUrl`
+einschließlich Port `8443` für die Live-Zeitnahme. Fehlt der Link noch,
+[ruft das Beispiel die Liste mit Abstand erneut ab](HOST-VERKNUEPFUNG.md#wenn-die-adresse-fehlt-oder-die-verbindung-abbricht).
+Die Freigabe für Messdaten und Rennleitung folgt beim Verbindungsaufbau.
 
 ## Fahrhilfen für Challenges ab 0.2.188
 
@@ -189,14 +204,16 @@ Zeitnahme. Die Carrera-Handys der Fahrer bleiben unabhängig davon verbunden.
 
 ## Schnelltest über IPv6 und HTTPS
 
-Öffne den HTTPS-Link aus `timingUrl` mit `/timing/v2/info` im Browser.
-Für die Beispiel-IPv6 `2001:db8::1234` sieht die Adresse so aus:
+Nimm die aktuelle `timingUrl` aus der [Hostliste](HOST-VERKNUEPFUNG.md)
+und öffne im Browser am Standort den Pfad `/timing/v2/info` unter dieser
+Adresse. In JavaScript liefert `new URL('/timing/v2/info', timingUrl).href`
+den vollständigen Link. So sieht er für die Beispiel-IPv6 `2001:db8::1234` aus.
 
 ```text
 https://2001-0db8-0000-0000-0000-0000-0000-1234.chosts.silentserver.eu:8443/timing/v2/info
 ```
 
-Verwende für den Test den `timingUrl` deines C-Hosts. HTTP 200 mit Geräte-JSON bestätigt die Verbindung.
+Verwende für den Test die echte Adresse deines C-Hosts. HTTP 200 mit Geräte-JSON bestätigt die Verbindung.
 [IPv6-Voraussetzungen und Fehlersuche](#direkter-https-zugriff-über-ipv6)
 
 ## So bekommt die Zeitnahme Daten vom C-Host
@@ -236,6 +253,7 @@ Die früheren Pfade geben HTTP 410 mit dem Fehlercode
 Zertifikatsverwaltung sind unter den folgenden Adressen erreichbar.
 
 - [Öffentlicher Prüfschlüssel](https://silentserver.eu/chost/api/v1/operators/key)
+- [Anmeldung und Hostliste per Betreiberzertifikat](HOST-VERKNUEPFUNG.md)
 - [Freigaben per Betreiberzertifikat](https://silentserver.eu:47890/chost/api/v1/operators/grant)
 - [Verwaltung der Betreiberzugänge](https://silentserver.eu/chost/operators/)
 
@@ -418,9 +436,10 @@ beschriebenen Integrationsprüfbetreibers, kein normaler Verwaltungsschritt.
 ### Verbindung am Standort
 
 1. ESP32 und Carrera-Handys bleiben im Haus-WLAN. Der Benutzer wählt am ESP
-   den Betriebsmodus **Externe Zeitnahme**. In der Zeitnahme trägt er
-   die lokale Hostadresse ein, etwa `http://chost-beispiel.local`, oder
-   verwendet den [IPv6-HTTPS-Link](#direkter-https-zugriff-über-ipv6) des Hosts.
+   den Betriebsmodus **Externe Zeitnahme**. In der Zeitnahme wählt er
+   seinen C-Host aus der [Kontoliste](HOST-VERKNUEPFUNG.md) für
+   [HTTPS](#direkter-https-zugriff-über-ipv6). Alternativ kann er eine
+   lokale HTTP-Adresse wie `http://chost-beispiel.local` eingeben.
 2. Die über HTTPS geladene Zeitnahme prüft die signierte Geräteanfrage und
    vergleicht den bestätigten Geräteschlüssel.
 3. Ihr Backend prüft Benutzersitzung, Anfrageschutz und Rennleitungsrolle.
@@ -445,7 +464,7 @@ Zeitnahme mit dem raumerstellenden Host. Standalone und MRC haben andere Ausgabe
 ### Direkter HTTPS-Zugriff über IPv6
 
 Seit Firmware **0.2.168** ist die zertifizierte Live-Zeitnahme zusätzlich über
-HTTPS erreichbar. Verwende den bestätigten `timingUrl` aus der
+HTTPS erreichbar. Verwende die bestätigte `timingUrl` aus der
 [Hostliste](HOST-VERKNUEPFUNG.md) als vollständige Basis-URL für
 `new ChostClient({host: timingUrl, …})`, einschließlich `https://` und Port
 `8443`. Der DNS-Name unter `chosts.silentserver.eu` kodiert die globale
@@ -547,15 +566,23 @@ anfragen; diese muss der Benutzer erlauben. Browser unterstützen lokale
 HTTP-Geräte von HTTPS-Seiten unterschiedlich. Ein öffentlicher Datenproxy ist
 nicht Bestandteil dieses Verfahrens.
 
+Das Beispiel setzt die [Kontoanmeldung und Hostauswahl](HOST-VERKNUEPFUNG.md)
+voraus. `selectedHostId` ist die Auswahl des Nutzers, `session` der zugehörige
+`AbortController`. Die Routen `/integration/chost/hosts` und
+`/integration/chost/grant` stellt euer Backend bereit. Für eine reine Anzeige
+genügt `timing.read`. Fordert `race.control` nur für berechtigte Rennleiter an.
+
 ```javascript
 import {ChostClient} from './chost-client.mjs';
+import {timingAddress} from './timing-address.mjs';
 
+const timingUrl = await timingAddress(selectedHostId, session.signal);
 const host = new ChostClient({
-  host: 'chost-beispiel.local',
+  host: timingUrl,
   issueGrant: async request => {
     // Eigener Backend-Endpunkt: Anmeldung, Anfrageschutz und Steuerrolle prüfen.
     const response = await fetch('/integration/chost/grant', {
-      method: 'POST', credentials: 'same-origin',
+      method: 'POST', credentials: 'same-origin', signal: session.signal,
       headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken},
       body: JSON.stringify(request)
     });
@@ -568,9 +595,8 @@ const host = new ChostClient({
 });
 
 await host.connect({permissions: ['timing.read', 'race.control']});
-const liveView = new AbortController();
 await host.followEvents({
-  signal: liveView.signal,
+  signal: session.signal,
   onSnapshot: applySnapshot,
   onLapPreview: ({id, record}) => showPendingLap(id, record),
   onBatch: batch => {
@@ -579,11 +605,11 @@ await host.followEvents({
   },
   onGap: gap => reportTimingGap(gap.reason, gap.durableRecovered)
 });
-// Beim Schließen der letzten Ansicht liveView.abort() im Schließ-Handler aufrufen.
+// Beim Schließen der letzten Ansicht oder Kontoabmeldung session.abort() aufrufen.
 ```
 
-Die Anzeigen-, Dialog- und Buchungsfunktionen im Beispiel stellt der Betreiber
-selbst bereit. `applyRecordOnce` prüft die [Laufzuordnung](#laufzuordnung-nach-einem-lobby-neustart)
+Das Beispiel setzt `csrfToken` aus eurer Sitzung voraus. Die Anzeigen-,
+Dialog- und Buchungsfunktionen stellt ihr selbst bereit. `applyRecordOnce` prüft die [Laufzuordnung](#laufzuordnung-nach-einem-lobby-neustart)
 vor Änderungen an der laufenden Ansicht. Ein vorher geprüfter `deviceKeyId` kann den Bestätigungsdialog
 ersetzen. Transportwiederholungen erfolgen mit exakt derselben Anfrage über
 `retryPending()`. Keine neue Sequenz senden, solange die vorige unbestätigt ist.

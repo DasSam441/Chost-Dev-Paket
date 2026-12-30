@@ -1,5 +1,20 @@
 # C-Host developer guide – English
 
+## Find a C-Host HTTPS address by account
+
+Your backend identifies your site with its P12 certificate. The user signs in
+to SilentServer via Discord, Google or another available method using the
+account that owns the device under **Meine Hosts**. Signing in to your site
+via Discord alone does not grant access. There is no lookup by Discord ID.
+
+Send `start`, `exchange` and `list` to
+`POST https://silentserver.eu:47890/chost/api/v1/operators/timing-host`
+over mutual TLS. Keep the token on the backend. Let the user select a `hostId`
+from the current list. Pass its complete `timingUrl` to `ChostClient`.
+The [browser example](timing-address.mjs) retries temporary list failures
+and waits for a pending HTTPS address. Never derive it from `url` or switch
+devices if the selected ID disappears. [Login and JSON examples in German](HOST-VERKNUEPFUNG.md)
+
 ## Driving assists for challenges · 0.2.188
 
 Check for `own-driving-settings-control-v1` in the `features` returned by `GET /timing/v2/info`. With external timing active, use `timing.read` and `race.control` on the leading host. For a challenge without steering or braking assists, apply the following settings **before drivers join**.
@@ -112,8 +127,6 @@ results and transfers runs to NanoTimer in the background.
 
 The local `/kiosk` view shows speed, lap count, best lap and battery for museum stations. It needs no additional timing session.
 
-[Look up the signed-in user’s C-Host addresses over mTLS (German)](HOST-VERKNUEPFUNG.md)
-
 ESP32-C5 with **chost-timing v2**. Live push requires firmware **0.2.95**. [USB installer](https://silentserver.eu/chost/)
 
 From **0.2.110**, the optional **Manufacturer Tags** setting is off by default.
@@ -123,7 +136,7 @@ existing timing address fields and by the Bluetooth timing loop. Check
 
 ## Connect a timing application
 
-1. Put the ESP32 and the Carrera phones on the same local network. On the ESP32 choose **Betriebsmodus → Externe Zeitnahme**. The organizer gives the timing application the host address, for example **chost-beispiel.local**.
+1. Put the ESP32 and the Carrera phones on the same local network. On the ESP32 choose **Betriebsmodus → Externe Zeitnahme**. Choose the linked device for HTTPS or enter a local HTTP address such as `http://chost-beispiel.local`.
 2. Install your provider's password-protected P12 file on the timing backend. Keep its password and private key on that backend. The backend checks the signed-in user, request integrity and their race-control role before requesting a grant. [Provider administration](https://silentserver.eu/chost/operators/)
 3. Serve your browser application over HTTPS. Import [chost-client.mjs](chost-client.mjs) and provide a callback for your own backend grant endpoint. [PHP example](backend-example.php)
 4. Confirm the device identity on the first connection. Ask the user for the host password if enabled. Allow local-network access when the browser asks.
@@ -134,7 +147,7 @@ On C-Host **0.2.168** and later, use the complete `timingUrl` from the linked
 host list for live timing over HTTPS. The browser connects to the C-Host on
 port 8443 in the same IPv6 subnet. Check `/timing/v2/info` for connectivity.
 Use the local IPv4 HTTP address for the device web interface and the run
-archive on 0.2.171. [Direct HTTPS connection](README.md#direkter-https-zugriff-über-ipv6)
+archive. [Direct HTTPS connection](README.md#direkter-https-zugriff-über-ipv6)
 
 ## Read and control
 

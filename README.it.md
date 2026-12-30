@@ -1,5 +1,21 @@
 # Guida per sviluppatori C-Host – Italiano
 
+## Ottenere l’indirizzo HTTPS di un C-Host tramite l’account
+
+Il certificato P12 identifica il tuo sito presso SilentServer. L’utente accede
+a SilentServer tramite Discord, Google o un altro metodo disponibile con
+l’account a cui è associato il dispositivo in **Meine Hosts**. Accedere al tuo
+sito tramite Discord non basta. Non è prevista la ricerca per ID Discord.
+
+Il tuo server invia `start`, `exchange` e `list` tramite TLS reciproco a
+`POST https://silentserver.eu:47890/chost/api/v1/operators/timing-host`
+e conserva il token. L’utente sceglie un `hostId` dall’elenco aggiornato.
+Passa il relativo `timingUrl` completo a `ChostClient`.
+L’[esempio per il browser](timing-address.mjs) ripete la richiesta in caso
+di errori temporanei o se l’indirizzo HTTPS è ancora in attesa. Non ricavarlo
+da `url` e non cambiare dispositivo se quello selezionato scompare.
+[Accesso ed esempi JSON in tedesco](HOST-VERKNUEPFUNG.md)
+
 ## Aiuti alla guida nelle sfide · 0.2.188
 
 Controlla che `features` nella risposta di `GET /timing/v2/info` includa `own-driving-settings-control-v1`. Attiva il cronometraggio esterno e usa `timing.read` e `race.control` sull’host principale. Per una sfida senza assistenza alla sterzata e alla frenata, applica queste impostazioni **prima che entrino i piloti**.
@@ -116,8 +132,6 @@ e trasferisce le sessioni a NanoTimer in background.
 
 La vista locale `/kiosk` mostra velocità, giri, miglior tempo e batteria delle postazioni del museo. Non richiede una seconda sessione di cronometraggio.
 
-[Consultare gli indirizzi C-Host dell’utente autenticato tramite mTLS (in tedesco)](HOST-VERKNUEPFUNG.md)
-
 ESP32-C5 con protocollo **chost-timing v2**. Il canale in diretta richiede il firmware **0.2.95**. [Programma di installazione USB](https://silentserver.eu/chost/)
 
 Dalla versione **0.2.110** si può attivare **Manufacturer Tags** sull’ESP32.
@@ -127,7 +141,7 @@ generato per pilota e produttore. Controlla `info.manufacturerTags`.
 
 ## Collegare il cronometraggio
 
-1. Collega l’ESP32 e i telefoni con l’app Carrera alla stessa rete locale. Sull’ESP32 scegli **Betriebsmodus → Externe Zeitnahme**. L’organizzatore indica l’indirizzo locale dell’host, per esempio **chost-beispiel.local**, nell’applicazione di cronometraggio.
+1. Collega l’ESP32 e i telefoni con l’app Carrera alla stessa rete locale. Sull’ESP32 scegli **Betriebsmodus → Externe Zeitnahme**. Scegli il dispositivo associato per usare HTTPS oppure inserisci un indirizzo HTTP locale come `http://chost-beispiel.local`.
 2. Installa sul server dell’applicazione il file P12 del fornitore, protetto da password. Conserva la password e la chiave privata sul server. Prima di richiedere un’autorizzazione controlla la sessione, la richiesta e il ruolo dell’utente nella direzione gara. [Gestione dei fornitori](https://silentserver.eu/chost/operators/)
 3. Pubblica l’applicazione web via HTTPS. Importa [chost-client.mjs](chost-client.mjs) e configura la funzione che chiama il servizio di autorizzazione del tuo server. [Esempio in PHP](backend-example.php)
 4. Verifica l’identità dell’ESP32 al primo collegamento. Se attiva, chiedi all’utente la password dell’host. Consenti al browser l’accesso alla rete locale quando richiesto.
@@ -137,7 +151,7 @@ Il server usa TLS reciproco per ottenere un’autorizzazione legata al browser, 
 Da C-Host **0.2.168**, usa l’URL completo `timingUrl` dell’elenco degli
 host collegati per il cronometraggio in diretta via HTTPS. Il browser si
 collega al C-Host sulla porta 8443 nella stessa sottorete IPv6. Verifica
-`/timing/v2/info`. Nella versione 0.2.171, per l’interfaccia del dispositivo
+`/timing/v2/info`. Per l’interfaccia del dispositivo
 e l’archivio delle gare usa l’indirizzo IPv4 locale con HTTP.
 [Collegamento diretto via HTTPS](README.md#direkter-https-zugriff-über-ipv6)
 

@@ -1,5 +1,22 @@
 # Prüfstand der Betreiberanbindung
 
+## HTTPS-Adresse aus dem SilentServer-Konto · C-Host 0.2.188
+
+Für die [Kontoanmeldung und Hostliste](HOST-VERKNUEPFUNG.md) wurden die
+JSON-Beispiele und das Zusammenspiel von [Geräteauswahl](timing-address.mjs)
+und [Browsermodul](chost-client.mjs) unter Node.js mit simulierten Antworten
+geprüft. Die Auswahl blieb nach einer Änderung der Reihenfolge und der
+Adresse beim selben Gerät. Das Modul rief `/timing/v2/info` über HTTPS
+auf Port 8443 auf.
+
+Die acht Tests decken unter anderem Netzunterbrechung, Zeitüberschreitung,
+HTTP 429 und 503, `Retry-After`, fehlende Adressen, Kontowechsel sowie
+entfernte Geräte ab. Nach einer verlorenen Antwort auf einen Lobbybefehl
+sendete der Client dieselbe verschlüsselte Anfrage mit derselben Sequenznummer.
+Die Tests verwendeten weder ein echtes Portal-Konto noch ein produktives
+Betreiberzertifikat. Sie prüfen den Aufruf im Browsermodul, nicht die
+Erreichbarkeit eines bestimmten Geräts im Heimnetz.
+
 ## C-Host 0.2.188 auf dem ESP32-C5 mit 8 MB
 
 Das [Browsermodul](chost-client.mjs) lief unter Node.js gegen eine isolierte
