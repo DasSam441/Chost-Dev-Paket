@@ -1,5 +1,20 @@
 # Prüfstand der Betreiberanbindung
 
+## C-Host 0.2.189 · WLAN und externe Zeitnahme
+
+Der ESP32-C5 mit 8 MB erhielt in der isolierten Prüffassung nach einem
+WLAN-Abbruch nach 2,0 Sekunden wieder eine IPv4-Adresse. Blieb das WLAN
+verbunden und fehlte nur die Adresse, dauerte es 9,2 Sekunden. Bei
+unterdrückter erster DHCP-Wiederholung waren es 21,9 Sekunden. Die Hostseite
+war danach über die IP-Adresse und den lokalen Namen erreichbar. Über
+`.local` dauerte der Seitenaufruf nach mehreren erzwungenen Neuverbindungen
+auf dem Testrechner zweimal rund 10,6 Sekunden.
+
+Die Tests der Rennleitung und des Browsermoduls mit lokalen Prüfdaten
+bestanden. Die Schnittstelle bleibt unverändert. Einen laufenden extern
+gesteuerten Rennbetrieb beim Wechsel zwischen Mesh-Zugangspunkten haben
+wir nicht geprüft.
+
 ## HTTPS-Adresse aus dem SilentServer-Konto · C-Host 0.2.188
 
 Für die [Kontoanmeldung und Hostliste](HOST-VERKNUEPFUNG.md) wurden die

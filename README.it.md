@@ -1,5 +1,9 @@
 # Guida per sviluppatori C-Host – Italiano
 
+## Riconnessione Wi-Fi nella versione 0.2.189
+
+Se l’host perde l’indirizzo IPv4 mentre è ancora connesso al Wi-Fi, lo richiede di nuovo dopo otto secondi. Dopo 20 secondi complessivi senza indirizzo, prova a riconnettersi al Wi-Fi. L’API di cronometraggio resta invariata. [Risultati delle prove in tedesco](PRUEFSTAND.md)
+
 ## Ottenere l’indirizzo HTTPS di un C-Host tramite l’account
 
 Il certificato P12 identifica il tuo sito presso SilentServer. L’utente accede

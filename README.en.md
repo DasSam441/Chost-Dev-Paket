@@ -1,5 +1,9 @@
 # C-Host developer guide – English
 
+## Wi-Fi recovery in 0.2.189
+
+If the host loses its IPv4 address while still connected to Wi-Fi, it requests an address again after eight seconds. After a total of 20 seconds without an address, it tries to reconnect to Wi-Fi. The timing API is unchanged. [Test results in German](PRUEFSTAND.md)
+
 ## Find a C-Host HTTPS address by account
 
 Your backend identifies your site with its P12 certificate. The user signs in
