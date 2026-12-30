@@ -4,6 +4,53 @@
 
 [C-Host-Adressen des angemeldeten SilentServer-Nutzers per mTLS abrufen](HOST-VERKNUEPFUNG.md)
 
+## Fahrhilfen für Challenges ab 0.2.188
+
+**Einheitliche Vorgaben für alle menschlichen Fahrer** gelten mit `driving.allowOwnDrivingSettings: false`. Die Einstellung ist ab Werk aus. Für eine Challenge **ohne Lenk- und Bremsassistent** setzt zusätzlich `steeringAssist` und `brakeAssist` auf `0`. Mit dem Schalter allein gelten die am Host eingestellten Werte, die auch Hilfen enthalten können.
+
+Verbindet das [Browsermodul](chost-client.mjs) mit `timing.read` und `race.control` am eröffnenden Host im Modus **Externe Zeitnahme**. Konfiguriert die Challenge, bevor Fahrer beitreten. Das Beispiel prüft die Antwort und gibt keinen Start frei.
+
+```js
+if (!host.info.features?.includes('own-driving-settings-control-v1')) {
+  throw Error('C-Host 0.2.188 oder neuer erforderlich');
+}
+const before = await host.acquire();
+if (!before.canConfigure) throw Error('Auf eine leere Lobby warten');
+const state = await host.configure({
+  driving: {allowOwnDrivingSettings: false, steeringAssist: 0, brakeAssist: 0}
+}, before.revision);
+const driving = state.configuration.driving;
+if (driving.allowOwnDrivingSettings !== false ||
+    driving.steeringAssist !== 0 || driving.brakeAssist !== 0) {
+  throw Error('Fahrhilfen prüfen, keine Startfreigabe');
+}
+```
+
+Der vollständige Pfad in `await host.state()` (Operation `director`) und in der Antwort von `configure` lautet `configuration.driving.allowOwnDrivingSettings`. Das Browsermodul setzt die Hülle `configuration` selbst. Zum Freigeben individueller Setups genügt `await host.configure({driving: {allowOwnDrivingSettings: true}}, state.revision)`. Ein ausgelassenes Feld lässt die bisherige Einstellung bestehen. Der C-Host akzeptiert nur die JSON-Werte `true` und `false`. Ein falscher Typ ergibt `400 invalid_driving`.
+
+- Die Einstellung bleibt über Neustarts und das Freigeben der Rennleitung hinaus gespeichert. Der Besitzer kann sie unter **Fahreinstellungen → Eigene Fahreinstellungen erlauben** ändern.
+- Bei belegter Lobby kommt `409 configuration_requires_idle`. Mit `{defer: true}` als drittem Argument lässt sich die Änderung vormerken. Bei `pending.state === 'queued'` gelten noch die bisherigen Werte. Wartet auf die Übernahme und lest den Zustand erneut.
+- Prüft vor der Startfreigabe die aktuellen Vorgaben und die `revision` erneut. Bei `409 configuration_changed` oder einem Konflikt die Freigabe zurückhalten. Bei automatischem Start und Einzelstart müssen die Vorgaben vor dem Beitritt feststehen.
+
+### Ältere Hosts erkennen
+
+| Firmware | Lesen und Ändern |
+| --- | --- |
+| Vor 0.2.169 | Die Option gibt es noch nicht. Lasst das Feld beim Schreiben weg. |
+| 0.2.169 bis 0.2.187 | `true` bedeutet aktiv, bei deaktivierter Option fehlt das Feld in `driving`. Nur der Besitzer kann es am Host umschalten und speichern. Die externe Rennleitung darf den unveränderten Wert zurückgeben. Eine Änderung scheitert mit `403 own_driving_settings_read_only`, auch beim Vormerken. |
+| Ab 0.2.188 | `GET /timing/v2/info` meldet `own-driving-settings-control-v1` in `features`. Der Host liefert den Schalter ausdrücklich als Boolean. Die berechtigte Rennleitung kann ihn ändern. |
+
+### Welche Werte gelten pro Fahrer?
+
+Über `clients` mit `section: "profile"` liefert der Host den [aktuellen Stand](#empfangene-clientdaten). `profile.reportedSettings` enthält die ursprüngliche App-Meldung oder `null`. Für die Wertung sind `profile.settingsAuthority` und `profile.effectiveSettings` maßgeblich.
+
+- `"host"` gilt bei ausgeschaltetem Schalter sowie ohne gültiges individuelles Setup. Computergegner verwenden ihr eigenes vom Host erzeugtes Profil.
+- `"driver"` gilt, wenn der Schalter aktiv ist und der Host ein gültiges Setup eines menschlichen Fahrers übernommen hat. Das umfasst Fahrmodus, Verbrauchsmodus, Lenkmodus, Lenk- und Bremsassistent, Reifen- und Kraftstoffmultiplikator sowie Wandkontakt. Seit 0.2.182 wird der alte Bremswert `1` im wirksamen Setup zu `2`. Zeitstrafe, Gelbfreigabe und Boost bleiben gemeinsame Regeln.
+
+Die **lokale Laufdatei** enthält bei aktiver Option `settings.allowOwnDrivingSettings: true`. Bei einem übernommenen individuellen Setup stehen je Fahrer unter `effectiveDrivingAssists` die beiden Werte `steeringAssistMode` und `brakeAssistMode`. Die übrigen individuellen Werte sind im Live-Profil nachzulesen.
+
+**Das signierte Ergebnis** (`signed-results-v1`, `resultProof`) bestätigt weder den Schalter noch die Fahrhilfen. Wer diese prüfen will, muss Konfiguration und Fahrerprofile während desselben Laufs separat erfassen. Sie werden dadurch nicht Teil der Signatur. Zusätzliche Felder in einer Ergebniszeile weist `verifyResult` zurück. [Signaturformat](#signaturformat)
+
 ## WLAN-Startampel per UDP-Unicast · 0.2.187
 
 [Paketformat, Antworten und Fehlersuche](WLAN-STARTAMPEL.md) · [ESP32-Empfänger](ChostAmpel/ChostAmpel.ino)
@@ -19,6 +66,8 @@ Der Empfänger antwortet von Port `5017` an IP und Quellport des Absenders. Übe
 ```json
 {"type":"chost.ack","v":1,"boot":123,"seq":1,"stage":3}
 ```
+
+**Neu in 0.2.188** · [Vier WLAN-Ziele für Ampeln und Displays mit Beispielen aus Race Monitor und Live Events](WLAN-UNICAST.md)
 
 ## Zeitnahme mit C-Host 0.2.187
 
@@ -159,7 +208,7 @@ Verwende für den Test den `timingUrl` deines C-Hosts. HTTP 200 mit Geräte-JSON
 [Gespeicherte Läufe vom C-Host lesen](#gespeicherte-läufe-vom-c-host-lesen)
 
 Entwicklerdokumentation für den ESP32-C5. Der Anschluss verwendet
-**chost-timing v2**. Geprüfter Stand dieser Anleitung ist C-Host **0.2.187**.
+**chost-timing v2**. Geprüfter Stand dieser Anleitung ist C-Host **0.2.188**.
 Die jeweiligen Mindestversionen stehen bei den Funktionen. Raumsteuerung ist ab Firmware **0.2.92**, die Umschaltung des ESP-Betriebsmodus ab **0.2.93** verfügbar.
 Ab **0.2.95** kann der ESP32 Ereignisse über einen verschlüsselten Live-Kanal
 direkt an die Zeitnahme senden. Ab **0.2.96** enthält jedes neue
@@ -968,7 +1017,7 @@ Werte werden abgelehnt. Zahlen sind JSON-Zahlen, Booleans nur `true`/`false`.
 | `fakeHost` | `accountName` und `carName` sind ab 0.2.137 schreibgeschützt |
 | `race` | `mode`: `training`/`race`/`individual`; `format`: `laps`/`time`; `lapCount`: 1..1000; `durationSeconds`: 60..59940, volle Minuten; `yellowMinimumMs`/`yellowMaximumMs`: 1000..30000, Minimum ≤ Maximum; `startLights`: Boolean; `yellowRestartLights`: Boolean ab 0.2.133, Standard `false` |
 | `track` | `type`: `modules`/`free`; `name`: 1..61 UTF-8-Bytes; `minimumLapSeconds`: 0..3600; `targetsPerLap`: 1..32 bei freier Strecke (ab 0.2.76); `lapDistanceEnabled`: Boolean, Standard `false`; `lapDistanceTolerancePercent`: 1..99, Standard 15 (experimentell, ab 0.2.148); bei Modulen `code`, `sectorParts` |
-| `driving` | `drive`: 0..1; `wear`: 0..5; `steering`: 0..2; `steeringAssist`: 0..4; `brakeAssist`: 0..3; `wall`: 0..3; `tireMultiplier`/`fuelMultiplier`: 0..100; `penalty`, `yellowHostOnly`, `boost`: Boolean |
+| `driving` | `drive`: 0..1; `wear`: 0..5; `steering`: 0..2; `steeringAssist`: 0..4; `brakeAssist`: 0..3; `wall`: 0..3; `tireMultiplier`/`fuelMultiplier`: 0..100; `penalty`, `yellowHostOnly`, `boost`, `allowOwnDrivingSettings`: Boolean |
 
 Ältere Zeitnahmen dürfen `startDelaySeconds` weiter mitsenden. Das Feld hat keine Wirkung. Der API-Status gibt dafür und für `startRemainingMs` den Wert 0 zurück.
 
@@ -986,7 +1035,7 @@ Für Rundenrennen muss `lapCount * targetsPerLap` höchstens 1000 sein;
 andernfalls wird die Konfiguration mit `too_many_target_detections` abgelehnt.
 Die Konfiguration eines Targets ändert die bisherige Ausgabe nicht.
 
-Empfangene Fahrereinstellungswünsche werden weiterhin durch Hostvorgaben ersetzt.
+Bei deaktivierten persönlichen Einstellungen gelten die Vorgaben des Hosts. [Fahrhilfen für Challenges](#fahrhilfen-für-challenges-ab-02188)
 
 ### Rennen ohne Hostfreigabe ab Firmware 0.2.70
 
@@ -1454,7 +1503,7 @@ Gesamtzeit und Teilzeiten werden jeweils auf ganze Millisekunden gerundet.
 | `selectedVehicle` | Empfangene Fahrzeugauswahl oder `null`, solange in dieser Verbindung noch nicht gemeldet |
 | `reportedSettings` | Ursprünglich empfangene Fahrereinstellungen oder `null`, solange nicht gemeldet |
 | `reportedSettingsBytesHex` | Empfangener Einstellungsblock verlustfrei als Hexzeichenfolge; leer, solange nicht gemeldet |
-| `effectiveSettings`, `settingsAuthority` | Tatsächlich verwendete Hostvorgaben; `settingsAuthority` ist immer `host` |
+| `effectiveSettings`, `settingsAuthority` | Wirksame Werte und ihre Quelle (`host` oder `driver`) |
 | `ready`, `readyToStart`, `readyToEnd` | Aktuelle vom Client gemeldete Bereitschaft |
 | `trackPosition`, `trackValid`, `offTrack` | Aktuelle rohe Positions-/Streckenmeldungen; Modulposition nur bei passendem Modulplan interpretieren |
 | `currentLap`, `finishedLap`, `rawLapCount` | Rohe Appzähler und Anzahl erhaltener Rundeneinträge; keine zusätzlichen bestätigten Runden daraus buchen |
@@ -1468,12 +1517,11 @@ Die Besitzerkennung stammt aus dem Profil und ist keine vom Host geprüfte
 Eigentumsbestätigung. Teilekennungen sind keine aufgelösten Produktnamen.
 Die Kalibrierungsversion ist **keine Fahrzeugfirmwareversion**.
 
-Beide Einstellungsobjekte enthalten `driveMode`, `tireWearMode`, `steeringMode`,
-`steeringAssistMode`, `brakeAssistMode`, `tireMultiplier`, `fuelMultiplier`,
-`wallContact`. Die ersten fünf und `wallContact` sind ursprüngliche Zahlenwerte,
-die Multiplikatoren Gleitkommazahlen. Empfangene Wünsche werden ausschließlich
-als Beobachtung ausgegeben: **Der Host ersetzt sie weiterhin durch seine
-Vorgaben**, auch in der an andere Fahrer übertragenen Nachricht.
+Beide Einstellungsobjekte enthalten, sofern vorhanden, `driveMode`, `tireWearMode`,
+`steeringMode`, `steeringAssistMode`, `brakeAssistMode`, `tireMultiplier`,
+`fuelMultiplier` und `wallContact`. Die Multiplikatoren sind Gleitkommazahlen.
+Bei aktivierter Option kann die App die wirksamen Werte vorgeben.
+[Übernahme und Grenzen](#fahrhilfen-für-challenges-ab-02188)
 
 ### Weitere Abschnitte
 

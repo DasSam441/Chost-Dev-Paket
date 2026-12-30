@@ -1,5 +1,31 @@
 # Guía de integración de C-Host – Español
 
+## Ayudas a la conducción en desafíos · 0.2.188
+
+Comprueba que `features` de `GET /timing/v2/info` incluya `own-driving-settings-control-v1`. Activa el cronometraje externo y usa `timing.read` y `race.control` en el anfitrión principal. Para un desafío sin asistencia de dirección ni de frenado, aplica estos ajustes **antes de que entren los pilotos**.
+
+```js
+if (!host.info.features?.includes('own-driving-settings-control-v1')) {
+  throw Error('Se requiere C-Host 0.2.188 o posterior');
+}
+const before = await host.acquire();
+if (!before.canConfigure) throw Error('Espera a que se vacíe la sala');
+const state = await host.configure({
+  driving: {allowOwnDrivingSettings: false, steeringAssist: 0, brakeAssist: 0}
+}, before.revision);
+const driving = state.configuration.driving;
+if (driving.allowOwnDrivingSettings !== false ||
+    driving.steeringAssist !== 0 || driving.brakeAssist !== 0) {
+  throw Error('Comprueba las ayudas antes de dar la salida');
+}
+```
+
+Consulta `configuration.driving.allowOwnDrivingSettings` en la respuesta de `director`. El valor de fábrica `false` impone los ajustes del anfitrión, incluidas las ayudas que tenga activadas. Usa `true` para permitir ajustes individuales. Solo se admiten booleanos JSON. Los campos omitidos conservan su valor. El ajuste se mantiene al reiniciar o ceder el control. Si hay pilotos, espera o pasa `{defer: true}` como tercer argumento. Una solicitud en cola aún no se ha aplicado. Vuelve a comprobar la revisión y los valores antes de dar la salida.
+
+En el perfil de `clients`, `reportedSettings` contiene los datos originales o `null`. Comprueba `effectiveSettings` y `settingsAuthority`. Si se permite y se recibe una configuración individual válida, se indica `driver`. En los demás casos se aplican los valores del anfitrión (`host`). El archivo local de la carrera recoge las ayudas individuales de dirección y frenado en `effectiveDrivingAssists`. La firma `signed-results-v1` no cubre el permiso ni las ayudas.
+
+Las versiones 0.2.169–0.2.187 omiten el campo cuando está desactivado. Solo el propietario puede cambiarlo en el anfitrión. Un cambio remoto devuelve `403 own_driving_settings_read_only`. Omite el campo en versiones anteriores. [Detalles en alemán](README.md#fahrhilfen-für-challenges-ab-02188) · [Pruebas](PRUEFSTAND.md)
+
 ## Semáforo wifi por unicast UDP · 0.2.187
 
 [Protocolo completo en alemán](WLAN-STARTAMPEL.md) · [Receptor ESP32](ChostAmpel/ChostAmpel.ino)
@@ -15,6 +41,8 @@ Responde desde el puerto `5017` a la IP y al puerto de origen del remitente. Cop
 ```json
 {"type":"chost.ack","v":1,"boot":123,"seq":1,"stage":3}
 ```
+
+**Novedad de 0.2.188** · [Cuatro destinos wifi para semáforos y pantallas con ejemplos de Race Monitor y Live Events en alemán](WLAN-UNICAST.md)
 
 ## Cronometraje con C-Host 0.2.187
 

@@ -1,5 +1,23 @@
 # Prüfstand der Betreiberanbindung
 
+## C-Host 0.2.188 auf dem ESP32-C5 mit 8 MB
+
+Das [Browsermodul](chost-client.mjs) lief unter Node.js gegen eine isolierte
+Prüffassung mit Folge 388 und lokalem Testaussteller. Das Beispiel für die
+[Challenge ohne Fahrhilfen](README.md#fahrhilfen-für-challenges-ab-02188)
+und das erneute Zulassen persönlicher Einstellungen wurden am Gerät geprüft.
+Der Wert blieb nach einem Neustart erhalten. Der Host wies ungültige Typen,
+veraltete Revisionen, reine Lesezugriffe und Änderungen ohne Reservierung ab.
+Mit einem Prüfclient lieferte das Profil je nach Vorgabe die Fahrhilfen des
+Fahrers oder des Hosts. Bei belegter Lobby blieb die Änderung gesperrt.
+Eine vorgemerkte Änderung wurde nach Verlassen der Lobby übernommen.
+
+Vier [WLAN-Unicast-Ziele](WLAN-UNICAST.md) auf einem Rechner empfingen die
+Daten der gewählten Profile. Ein doppeltes Ziel wurde abgewiesen.
+Eine reale Lampe oder LED-Matrix war nicht Teil dieses Tests.
+Die Prüfungen verwendeten weder ein produktives Betreiberzertifikat noch
+einen aufgezeichneten Lauf. Das signierte Ergebnisformat blieb unverändert.
+
 ## WLAN-Startampel · C-Host 0.2.187
 
 [Empfänger für den ESP32](ChostAmpel/ChostAmpel.ino) und [UDP-Protokoll](WLAN-STARTAMPEL.md).

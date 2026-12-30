@@ -1,5 +1,30 @@
 # N-016: Betreiberzertifikate und direkte ESP32-Rennleitung
 
+## Persönliche Fahreinstellungen ab 0.2.188
+
+Bei `own-driving-settings-control-v1` in `GET /timing/v2/info` liefert
+`director` den Boolean `configuration.driving.allowOwnDrivingSettings`
+auch bei `false`. Die reservierte Rennleitung mit `race.control` kann
+diesen Wert per `control` mit `action: "configure"` und aktueller
+`expectedRevision` am führenden Host ändern. Ein fehlendes Feld behält
+den bisherigen Wert. Leerlauf, Vormerkung und Konfliktprüfung gelten
+wie für die übrigen Fahreinstellungen. Der Wert bleibt gespeichert.
+In 0.2.169 bis 0.2.187 fehlt das Feld bei `false` und nur der Besitzer
+kann es am Host umschalten.
+
+Bei `false` gelten die Hostvorgaben. Für eine Challenge ohne Hilfen müssen
+auch `driving.steeringAssist` und `driving.brakeAssist` null sein (Zahl `0`).
+Bei `true` kann ein gültiges Fahrerprofil die eigenen Werte vorgeben.
+Im Profil der Operation `clients` geben `settingsAuthority` und
+`effectiveSettings` darüber Auskunft. Der Schalter und die Fahrhilfen
+sind nicht Bestandteil von `signed-results-v1`.
+
+Am Standard-C5 mit 8 MB und lokalem Testaussteller wurden beide Richtungen,
+Neustart, Rollen, Revision, Vormerkung und die wirksamen Fahrerwerte geprüft.
+Die Berechtigungen und die Ausstellung auf dem Server bleiben unverändert.
+
+## Frühere Prüfungen
+
 Für C-Host **0.2.187** wurde die Geräteauskunft über
 `GET /timing/v2/info` am Standard-C5 mit dem Browsermodul geprüft.
 Der letzte hier dokumentierte vollständige Gerätetest mit

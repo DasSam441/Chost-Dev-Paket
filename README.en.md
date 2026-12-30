@@ -1,5 +1,31 @@
 # C-Host developer guide – English
 
+## Driving assists for challenges · 0.2.188
+
+Check for `own-driving-settings-control-v1` in the `features` returned by `GET /timing/v2/info`. With external timing active, use `timing.read` and `race.control` on the leading host. For a challenge without steering or braking assists, apply the following settings **before drivers join**.
+
+```js
+if (!host.info.features?.includes('own-driving-settings-control-v1')) {
+  throw Error('C-Host 0.2.188 or later required');
+}
+const before = await host.acquire();
+if (!before.canConfigure) throw Error('Wait for the lobby to empty');
+const state = await host.configure({
+  driving: {allowOwnDrivingSettings: false, steeringAssist: 0, brakeAssist: 0}
+}, before.revision);
+const driving = state.configuration.driving;
+if (driving.allowOwnDrivingSettings !== false ||
+    driving.steeringAssist !== 0 || driving.brakeAssist !== 0) {
+  throw Error('Check assists before starting');
+}
+```
+
+Read `configuration.driving.allowOwnDrivingSettings` in the director response. The factory default `false` enforces the host settings, including any assists enabled there. Set it to `true` to allow individual setups. Omitted fields keep their values. Only JSON booleans are accepted. The setting persists across reboots and release of control. With an occupied lobby use `{defer: true}` as the third argument or wait. Check the revision and the applied values again before starting. A queued change is still pending.
+
+In the `clients` profile, `reportedSettings` is the original report or `null`. Check `effectiveSettings` and `settingsAuthority` for the actual values. A valid personal setup yields `driver` when allowed. Otherwise the host supplies the settings (`host`). The local run file records individual steering and braking assists in `effectiveDrivingAssists`. Neither the switch nor the assists are covered by `signed-results-v1`.
+
+Firmware 0.2.169–0.2.187 omits the switch when disabled. Only the owner can change it locally. A remote change returns `403 own_driving_settings_read_only`. Omit the field for earlier firmware. [Details in German](README.md#fahrhilfen-für-challenges-ab-02188) · [Test report](PRUEFSTAND.md)
+
 ## Wi-Fi start lights over UDP unicast · 0.2.187
 
 [Full protocol in German](WLAN-STARTAMPEL.md) · [ESP32 receiver](ChostAmpel/ChostAmpel.ino)
@@ -15,6 +41,8 @@ Reply from port `5017` to the sender’s IP address and actual source port. Echo
 ```json
 {"type":"chost.ack","v":1,"boot":123,"seq":1,"stage":3}
 ```
+
+**New in 0.2.188** · [Four Wi-Fi destinations for lights and displays, with Race Monitor and Live Events examples in German](WLAN-UNICAST.md)
 
 ## Timing with C-Host 0.2.187
 
