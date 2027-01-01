@@ -2,6 +2,10 @@
 
 **Deutsch** · [English](README.en.md) · [Español](README.es.md) · [Italiano](README.it.md)
 
+## Audio und Fahrer-Cockpit in 0.2.190
+
+Die neuen Audioeinstellungen und das aufklappbare Cockpit verwenden bestehende Renndaten im Browser. An der Schnittstelle für externe Zeitnahmen ändert sich nichts. [Prüfstand](PRUEFSTAND.md)
+
 ## WLAN-Wiederverbindung in 0.2.189
 
 Bleibt der Host im WLAN angemeldet und verliert seine IPv4-Adresse, fordert er nach acht Sekunden erneut eine Adresse an. Nach insgesamt 20 Sekunden ohne Adresse versucht er eine neue WLAN-Anmeldung. Die Schnittstelle für die Zeitnahme bleibt unverändert. [Prüfstand](PRUEFSTAND.md)
@@ -229,7 +233,7 @@ Verwende für den Test die echte Adresse deines C-Hosts. HTTP 200 mit Geräte-JS
 [Gespeicherte Läufe vom C-Host lesen](#gespeicherte-läufe-vom-c-host-lesen)
 
 Entwicklerdokumentation für den ESP32-C5. Der Anschluss verwendet
-**chost-timing v2**. Geprüfter Stand dieser Anleitung ist C-Host **0.2.189**.
+**chost-timing v2**. Geprüfter Stand dieser Anleitung ist C-Host **0.2.190**.
 Die jeweiligen Mindestversionen stehen bei den Funktionen. Raumsteuerung ist ab Firmware **0.2.92**, die Umschaltung des ESP-Betriebsmodus ab **0.2.93** verfügbar.
 Ab **0.2.95** kann der ESP32 Ereignisse über einen verschlüsselten Live-Kanal
 direkt an die Zeitnahme senden. Ab **0.2.96** enthält jedes neue

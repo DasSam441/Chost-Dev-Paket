@@ -1,5 +1,9 @@
 # Guida per sviluppatori C-Host – Italiano
 
+## Audio e abitacolo del pilota nella versione 0.2.190
+
+Le nuove impostazioni audio e l’abitacolo espandibile usano i dati di gara già disponibili nel browser. L’API di cronometraggio esterno resta invariata. [Risultati delle prove in tedesco](PRUEFSTAND.md)
+
 ## Riconnessione Wi-Fi nella versione 0.2.189
 
 Se l’host perde l’indirizzo IPv4 mentre è ancora connesso al Wi-Fi, lo richiede di nuovo dopo otto secondi. Dopo 20 secondi complessivi senza indirizzo, prova a riconnettersi al Wi-Fi. L’API di cronometraggio resta invariata. [Risultati delle prove in tedesco](PRUEFSTAND.md)

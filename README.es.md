@@ -1,5 +1,9 @@
 # Guía de integración de C-Host – Español
 
+## Audio y cabina del piloto en la versión 0.2.190
+
+Los ajustes de audio y la cabina desplegable utilizan los datos de carrera disponibles en el navegador. La API de cronometraje externo sigue igual. [Resultados de las pruebas en alemán](PRUEFSTAND.md)
+
 ## Reconexión wifi en la versión 0.2.189
 
 Si el host pierde la dirección IPv4 y sigue conectado a la red wifi, vuelve a solicitarla al cabo de ocho segundos. Tras un total de 20 segundos sin dirección, intenta volver a conectarse a la red wifi. La API de cronometraje sigue igual. [Resultados de las pruebas en alemán](PRUEFSTAND.md)

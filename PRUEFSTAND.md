@@ -1,5 +1,14 @@
 # Prüfstand der Betreiberanbindung
 
+## C-Host 0.2.190 · Audio und Fahrer-Cockpit
+
+Die Schnittstelle für die externe Zeitnahme bleibt unverändert. Die Tests
+der Rennleitung und des Browsermoduls mit lokalen Prüfdaten bestanden.
+Der Standard-ESP32-C5 mit 8 MB startete mit 0.2.190, Folge 390. Die
+Flashprüfung, der Selbsttest und neun USB-Prüfungen waren erfolgreich.
+Das Gerät war nicht mit dem WLAN verbunden. Ein Rennen mit externer
+Zeitnahme und die hörbare Ausgabe auf einem Endgerät wurden nicht geprüft.
+
 ## C-Host 0.2.189 · WLAN und externe Zeitnahme
 
 Der ESP32-C5 mit 8 MB erhielt in der isolierten Prüffassung nach einem
