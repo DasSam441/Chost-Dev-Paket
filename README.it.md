@@ -1,5 +1,9 @@
 # Guida per sviluppatori C-Host – Italiano
 
+## IPv6 dopo la riconnessione Wi-Fi nella versione 0.2.191
+
+Se IPv6 era attivo, C-Host lo richiede di nuovo quando ripristina l’interfaccia Wi-Fi. IPv4 può funzionare prima che sia disponibile un indirizzo IPv6 globale. Se l’indirizzo cambia, recupera di nuovo l’elenco degli host e usa la `timingUrl` aggiornata. L’API resta invariata. [Prove in tedesco](PRUEFSTAND.md)
+
 ## Audio e abitacolo del pilota nella versione 0.2.190
 
 Le nuove impostazioni audio e l’abitacolo espandibile usano i dati di gara già disponibili nel browser. L’API di cronometraggio esterno resta invariata. [Risultati delle prove in tedesco](PRUEFSTAND.md)

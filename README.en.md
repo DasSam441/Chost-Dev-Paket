@@ -1,5 +1,9 @@
 # C-Host developer guide – English
 
+## IPv6 after a Wi-Fi reconnection in 0.2.191
+
+C-Host requests IPv6 again when it recreates the Wi-Fi interface if IPv6 was previously enabled. IPv4 may be reachable before a global IPv6 address is available. If the address changes, fetch the host list again and use the current `timingUrl`. The API is unchanged. [Test results in German](PRUEFSTAND.md)
+
 ## Audio and driver cockpit in 0.2.190
 
 The new audio settings and expandable cockpit use existing race data in the browser. The external timing API is unchanged. [Test results in German](PRUEFSTAND.md)

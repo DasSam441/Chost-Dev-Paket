@@ -1,5 +1,9 @@
 # Guía de integración de C-Host – Español
 
+## IPv6 tras la reconexión wifi en la versión 0.2.191
+
+Si IPv6 estaba activo, C-Host vuelve a solicitarlo al restablecer la interfaz wifi. IPv4 puede funcionar antes de que haya una dirección IPv6 global disponible. Si cambia la dirección, vuelve a consultar la lista de hosts y usa la `timingUrl` actual. La API sigue igual. [Pruebas en alemán](PRUEFSTAND.md)
+
 ## Audio y cabina del piloto en la versión 0.2.190
 
 Los ajustes de audio y la cabina desplegable utilizan los datos de carrera disponibles en el navegador. La API de cronometraje externo sigue igual. [Resultados de las pruebas en alemán](PRUEFSTAND.md)
