@@ -2,7 +2,7 @@
 
 **Deutsch** · [English](README.en.md) · [Español](README.es.md) · [Italiano](README.it.md)
 
-## IPv6 nach einer WLAN-Wiederverbindung in 0.2.190 (Folge 392)
+## IPv6 nach einer WLAN-Wiederverbindung in 0.2.191 (Folge 393)
 
 Der C-Host fordert zuvor aktiviertes IPv6 nach dem Neuaufbau der WLAN-Schnittstelle erneut an. IPv4 kann schon erreichbar sein, während der Host noch auf eine globale IPv6-Adresse wartet. Rufe bei einem Adresswechsel die Hostliste erneut ab und verwende die aktuelle `timingUrl`. Die Schnittstelle bleibt unverändert. [Prüfstand](PRUEFSTAND.md)
 
@@ -237,7 +237,7 @@ Verwende für den Test die echte Adresse deines C-Hosts. HTTP 200 mit Geräte-JS
 [Gespeicherte Läufe vom C-Host lesen](#gespeicherte-läufe-vom-c-host-lesen)
 
 Entwicklerdokumentation für den ESP32-C5. Der Anschluss verwendet
-**chost-timing v2**. Geprüfter Stand dieser Anleitung ist C-Host **0.2.190**.
+**chost-timing v2**. Geprüfter Stand dieser Anleitung ist C-Host **0.2.191**.
 Die jeweiligen Mindestversionen stehen bei den Funktionen. Raumsteuerung ist ab Firmware **0.2.92**, die Umschaltung des ESP-Betriebsmodus ab **0.2.93** verfügbar.
 Ab **0.2.95** kann der ESP32 Ereignisse über einen verschlüsselten Live-Kanal
 direkt an die Zeitnahme senden. Ab **0.2.96** enthält jedes neue

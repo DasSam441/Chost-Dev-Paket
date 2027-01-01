@@ -1,16 +1,17 @@
 # Prüfstand der Betreiberanbindung
 
-## C-Host 0.2.190 · Folge 392 · IPv6 nach einer WLAN-Wiederverbindung
+## C-Host 0.2.191 · Folge 393 · IPv6 nach einer WLAN-Wiederverbindung
 
 Die Schnittstelle der externen Zeitnahme ist unverändert. Die lokalen
 Prüfungen der Rennleitung und des Browsermoduls bestanden. Auf dem
-Standard-ESP32-C5 mit 8 MB wurde die WLAN-Verbindung einmal getrennt und
+Standard-ESP32-C5 mit 8 MB wurde mit dem identischen WLAN-Code im
+Prüfstand 392 die WLAN-Verbindung einmal getrennt und
 die WLAN-Schnittstelle zweimal vollständig neu aufgebaut. Der C5 erhielt
 in der Prüffassung jedes Mal eine globale IPv6-Adresse. Nach der ersten
 Antwort erreichten jeweils fünf von fünf weiteren IPv6-Pings das Gerät.
 Die Portalbestätigung war nachgestellt. Ein HTTPS-Abruf über eine echte
 Hostliste und ein Rennen mit externer Zeitnahme wurden dabei nicht geprüft.
-Die reguläre Firmware bestand Flash-Abgleich, Selbsttest, neun USB-Prüfungen
+Die reguläre 0.2.191 (393) bestand Flash-Abgleich, Selbsttest, neun USB-Prüfungen
 und den Aufruf von `/rennen` über WLAN.
 
 ## C-Host 0.2.190 · Folge 390 · Audio und Fahrer-Cockpit

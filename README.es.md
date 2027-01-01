@@ -1,6 +1,6 @@
 # Guía de integración de C-Host – Español
 
-## IPv6 tras la reconexión wifi en la versión 0.2.190 (secuencia 392)
+## IPv6 tras la reconexión wifi en la versión 0.2.191 (secuencia 393)
 
 Si IPv6 estaba activo, C-Host vuelve a solicitarlo al restablecer la interfaz wifi. IPv4 puede funcionar antes de que haya una dirección IPv6 global disponible. Si cambia la dirección, vuelve a consultar la lista de hosts y usa la `timingUrl` actual. La API sigue igual. [Pruebas en alemán](PRUEFSTAND.md)
 
