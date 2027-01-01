@@ -1,6 +1,6 @@
 # Prüfstand der Betreiberanbindung
 
-## C-Host 0.2.191 · IPv6 nach einer WLAN-Wiederverbindung
+## C-Host 0.2.190 · Folge 392 · IPv6 nach einer WLAN-Wiederverbindung
 
 Die Schnittstelle der externen Zeitnahme ist unverändert. Die lokalen
 Prüfungen der Rennleitung und des Browsermoduls bestanden. Auf dem
@@ -13,7 +13,7 @@ Hostliste und ein Rennen mit externer Zeitnahme wurden dabei nicht geprüft.
 Die reguläre Firmware bestand Flash-Abgleich, Selbsttest, neun USB-Prüfungen
 und den Aufruf von `/rennen` über WLAN.
 
-## C-Host 0.2.190 · Audio und Fahrer-Cockpit
+## C-Host 0.2.190 · Folge 390 · Audio und Fahrer-Cockpit
 
 Die Schnittstelle für die externe Zeitnahme bleibt unverändert. Die Tests
 der Rennleitung und des Browsermoduls mit lokalen Prüfdaten bestanden.
